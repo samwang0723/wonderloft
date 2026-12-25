@@ -1,0 +1,47 @@
+#teach-input {
+  color:#244939;
+  background:#fffdf5;
+  width:min(440px,calc(100vw - 24px));
+  max-width:none;
+  max-height:calc(100dvh - 26px);
+  padding:clamp(16px,4vw,25px);
+  border:none;
+  border-radius:25px;
+  font:650 1rem/1.46 var(--tc);
+  box-shadow:0 6px 0 #ead9b9,0 18px 55px #101f3370;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+#teach-input::backdrop{background:#182f3a70;backdrop-filter:blur(4px)}
+#teach-input form {display:grid;gap:12px}
+#teach-input p{display:block;margin:0;overflow-wrap:anywhere}
+#teach-input .say-head,#teach-input .say-actions{display:flex;align-items:center;gap:10px}
+#teach-input .say-head{justify-content:space-between}
+#teach-input h2{margin:0;font:700 1.38rem/1.2 var(--tc)}
+#teach-input .say-close{width:42px;height:42px;background:#eceee1;border-radius:50%}
+#teach-input .say-question{background:#1f554b;border-radius:15px;padding:14px 16px;font-size:1.1rem;color:#fffef0}
+#teach-input label{font-weight:800;margin-bottom:-6px}
+#teach-input textarea{
+  width:100%;resize:vertical;border:2px solid #c6d4c2;padding:11px 13px;
+  background:#fff;border-radius:14px;font:500 1.1rem/1.45 var(--tc);
+  color:#123832;user-select:text;-webkit-user-select:text;min-height:74px;touch-action:auto;
+}
+#teach-input textarea:focus{border-color:#247968;outline:3px solid #c4ead8}
+#teach-input .say-hint{color:#446554;font-size:1rem}
+#teach-input .say-actions button{
+  flex:1;min-height:48px;padding:8px;gap:6px;
+  border-radius:17px;font-size:1.04rem;font-weight:800;
+}
+#teach-input .say-mic{background:#dceee3;color:#124537;box-shadow:0 3px 0 #aecbb7}
+#teach-input .say-mic[aria-pressed=true]{background:#ffded0;box-shadow:0 3px 0 #f7b396;color:#802e16}
+#teach-input .say-mic[aria-pressed=true] svg{fill:currentColor}
+#teach-input .say-send{background:#ffdc76;box-shadow:0 3px 0 #dcaf4b;color:#57390f}
+#teach-input .say-notice{font-size:.875rem;line-height:1.45;color:#52675f;padding-top:4px}
+@media(max-height:500px){
+ #teach-input{padding:12px 16px;border-radius:17px}
+ #teach-input form{gap:7px}
+ #teach-input .say-question{padding:8px 14px;font-size:1rem}
+ #teach-input .say-head h2{font-size:1.12rem}
+ #teach-input textarea{height:68px;min-height:54px;padding:6px 10px}
+ #teach-input .say-actions button{min-height:40px}
+}

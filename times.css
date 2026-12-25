@@ -1,0 +1,18 @@
+/* Fixed table columns keep all 81 facts aligned on a phone and a wide display. */
+#journal .times-grid{margin:1em 0 1.2em;container-type:inline-size}
+#journal .times-grid>div{display:flex;align-items:center;justify-content:space-between}
+#journal .times-grid strong{font-size:1.16em;font-weight:600}
+#journal .times-grid span{background:#dceedf;padding:.18em .7em;border-radius:20px;font-weight:600;color:#1a6055}
+#journal .times-grid p{font-size:.89em;margin:.35em 0 .5em}
+#journal .times-grid table{border-collapse:separate;table-layout:fixed;width:100%;border-spacing:0;font-variant-numeric:tabular-nums;text-align:center}
+#journal .times-grid :is(th,td){padding:1px;vertical-align:middle}
+#journal .times-grid th{font-weight:600;line-height:1.7;color:#236657;font-size:clamp(14px,4.8cqw,20px)}
+#journal .times-grid thead th{color:#995819}
+#journal .times-grid button{border-radius:clamp(6px,2cqw,10px);width:100%;height:clamp(30px,9.3cqw,46px);background:#fffeff;color:#869c99;box-shadow:inset 0 0 0 1px #d6dfd8,inset 0 -2px 0 0 #e0e5d9;font:600 clamp(16px,6cqw,24px)/1 Fredoka,sans-serif}
+#journal .times-grid button.solved{font-size:clamp(14px,4.7cqw,20px);color:#10594e;background:#cff0db;box-shadow:inset 0 0 0 1px #a2d6bc,inset 0 -2px #a2d6bc}
+#journal .times-grid button:is(:hover,:focus-visible){background:#ffde8c;color:#673e0a;box-shadow:inset 0 -2px #d6a150}
+#journal .times-grid button:focus-visible{outline-offset:0;z-index:1}
+@media(max-width:375px){#journal .times-grid :is(th,td){padding:.5px}}
+
+/* Keep the column factor visible as a child scrolls down to rows 7–9. */
+#journal .times-grid thead th{position:sticky;top:0;z-index:2;background:#fdfaf0;box-shadow:0 1px 0 #e8e3d8}

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#b6e2ff">
+<title>Wonderloft · The little room in the sky</title>
+<link rel="icon" type="image/svg+xml" href="./house.svg">
+<link rel="preload" href="./fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./style.css?v=7">
+<link rel="stylesheet" href="./board.css?v=7">
+<link rel="stylesheet" href="./teach-input.css?v=7">
+<link rel="stylesheet" href="./growth.css?v=7">
+<link rel="stylesheet" href="./times.css?v=7">
+</head>
+<body data-time="Day" data-view="room">
+<main id="play">
+ <canvas id="sky" aria-hidden="true"></canvas>
+ <canvas id="outside" aria-hidden="true"></canvas>
+ <canvas id="weatherFX" aria-hidden="true"></canvas>
+ <div id="loft" role="group" tabindex="0" aria-label="Interactive loft bedroom. Drag to orbit, pinch or scroll to zoom. Use the arrow keys to turn and Home to reset."><canvas></canvas></div>
+ <div id="spots" aria-label="Room interactions"></div>
+ <header><h1><img src="./house.svg" alt="">Wonderloft</h1>
+  <div class="tools">
+   <div class="ready tray" id="view" role="group" aria-label="Camera">
+    <button data-view="room" aria-pressed="true">Room</button>
+    <button data-view="boy" aria-pressed="false">Buddy</button>
+    <button data-view="board" lang="zh-Hant" aria-pressed="false">黑板</button>
+    <button data-view="journal" lang="zh-Hant" aria-pressed="false">成長</button>
+   </div>
+   <button class="disc" id="hints" aria-label="Show hotspots" aria-pressed="true" data-tip="Hide hotspots" data-icon="sparkle"></button>
+   <button class="disc" id="sound" aria-label="Ambient sound" aria-pressed="false" data-tip="Sound on" data-icon="muted"></button>
+   <button class="disc" id="expand" aria-label="Full screen" data-tip="Full screen" data-icon="expand"></button>
+  </div>
+ </header>
+ <div class="ready tray" id="activity" role="group" aria-label="Free play">
+  <button id="pause" aria-label="Pause activities"></button>
+  <button id="current" aria-expanded="false" aria-controls="activityMenu"><span id="now">Saying hello</span><span data-icon="up"></span></button>
+  <div class="tray" id="activityMenu" role="group" aria-label="Choose activity" hidden>
+   <button id="follow" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11V5h6M22 5h6v6m0 10v6h-6M10 27H4v-6"/><circle cx="16" cy="16" r="6" fill="#ffce56"/></svg>Close-ups<i></i></button>
+  </div>
+ </div>
+ <div id="zoom" class="ready" role="group" aria-label="View">
+  <div class="zoomGroup"><button id="plus" aria-label="Zoom in" data-icon="plus" data-tip="Zoom in"></button><i></i><button id="minus" aria-label="Zoom out" data-icon="minus" data-tip="Zoom out"></button></div>
+  <button class="disc" id="reset" aria-label="Reset view" data-tip="Reset view" data-icon="reset"></button>
+ </div>
+ <div id="actions" class="tray ready" role="group" aria-label="Buddy actions"></div>
+ <div id="dock" class="ready">
+   <div class="tray" role="group" aria-label="Time of day">
+    <button data-time="Day" aria-pressed="true"><span data-icon="Day"></span>Day</button>
+    <button data-time="Sunset" aria-pressed="false"><span data-icon="Sunset"></span>Sunset</button>
+    <button data-time="Night" aria-pressed="false"><span data-icon="Night"></span>Night</button>
+   </div>
+   <div class="picker">
+    <button id="weather" aria-expanded="false" aria-controls="options"><span id="condition" data-icon="Clear"></span><span id="weatherName">Clear</span><span class="caret" data-icon="up"></span></button>
+    <div id="options" class="tray" role="group" aria-label="Weather" hidden></div>
+   </div>
+ </div>
+ <section id="journal" lang="zh-Hant-TW" aria-label="成長手帳"></section>
+ <section id="lesson" lang="zh-Hant-TW" aria-label="教室黑板" data-plain="false">
+  <div id="easel">
+   <div id="frame">
+    <div class="slate">
+     <canvas id="slateDust" aria-hidden="true"></canvas>
+     <div id="boardNav">
+      <div id="subjects" role="group" aria-label="教學主題"></div>
+      <div id="progressStars" role="img"></div>
+      <button id="endChalk" data-chalk="done" hidden>畫好了</button>
+     </div>
+     <div id="tallies" hidden>
+       <b></b><canvas aria-label="一筆畫一個"></canvas>
+       <div class="tally-count" aria-live="polite"></div>
+       <div class="tally-options"><button class="card-action" data-do="cancel-tally">返回</button><button class="card-action" data-do="undo-tally">復原</button><button class="card-action do-it" data-do="done-tally">畫好了</button></div>
+      </div>
+     <div id="demo">
+      <div id="paper">
+       <h2 id="boardTitle"></h2>
+       <div id="examples"></div>
+       <div id="boardCaption"></div>
+       <div id="chalkFlourish"></div>
+       <canvas id="writing" aria-label="題目上畫記號"></canvas>
+      </div>
+      <div id="instruction" role="group" aria-label="教他怎麼做"></div>
+     </div>
+     <canvas id="freeWriting" aria-label="自由塗鴉"></canvas>
+    </div>
+    <div id="chalks" role="toolbar" aria-label="粉筆工具"></div>
+   </div>
+  </div>
+  <div id="pupilSay"><span id="pupilLine" aria-live="polite"></span><button id="hear" aria-label="唸給我聽" hidden></button></div>
+ </section>
+ <button class="disc" aria-label="How to play" id="help" data-icon="help"></button>
+ <dialog id="guide" aria-labelledby="guide-title">
+  <button class="close" aria-label="Close" data-icon="close"></button>
+  <h2 id="guide-title">Explore the loft</h2>
+  <p lang="zh-Hant"><span data-icon="boy"></span><span><b>黑板 · 換你當老師</b>選做法或按「說說看」教他。換零錢、排糖果時也能用「畫給我看」，一筆算一個。他先複誦，再試新題。空白板可以自由畫。</span></p>
+  <p lang="zh-Hant"><span data-icon="sparkle"></span><span><b>成長 · 一起長大</b>守則本可以選數學、九九乘法與國語文。每學完一個主題，一週後再試回想題。到衣櫃試穿、抽角色，或在家長頁設定年級及查看這七天的紀錄。</span></p>
+  <p><span data-icon="boy"></span><span><b>Free play</b>In Room, your buddy chooses what to do. Tap the activity name to choose his next stop or turn on close-ups. Pause to hold a pose.</span></p>
+  <p><span data-icon="boy"></span><span><b>Meet your buddy</b>Choose Buddy to try gestures, or tap him to wave. Double-click for a closer look. Go back to Room to resume.</span></p>
+  <p><span data-icon="rotate"></span><span><b>Look around</b>Drag to rotate. Pinch or scroll to zoom, or double-click a detail. Drag with two fingers or Shift to pan.</span></p>
+  <p><span data-icon="sparkle"></span><span><b>Play with the room</b>Choose Room and tap a glowing dot to switch on a light, wake the laptop or start the train. The sparkle button hides the dots.</span></p>
+  <p><span data-icon="Clear"></span><span><b>Change the sky</b>In Room, choose a time of day and open the weather menu to try rain or snow. Turn on sound to hear the weather.</span></p>
+  <footer id="engine"></footer>
+ </dialog>
+ <div id="status" role="status" aria-live="polite"></div>
+ <div id="loader" role="status">
+  <img src="./house.svg" alt="">
+  <strong id="loading">Opening the loft</strong>
+  <div class="track"><div id="progress"></div></div>
+  <b id="percent">0%</b><button id="retry" hidden>Try again</button>
+ </div>
+</main>
+<script type="module" src="./room.js?v=7"></script>
+</body></html>
