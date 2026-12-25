@@ -1,0 +1,18 @@
+{
+  "name": "wonderloft",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node tools/verify.mjs && node tools/lesson-test.mjs && node tools/frame-test.mjs && node tools/scene-test.mjs && node tools/surface-test.mjs && node tools/topics-test.mjs && node tools/growth-test.mjs && node tools/teach-input-test.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "@fontsource-variable/nunito": "^5.2.5",
+    "@fontsource-variable/fredoka": "^5.2.5"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10"
+  }
+}

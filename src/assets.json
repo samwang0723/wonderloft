@@ -1,0 +1,147 @@
+{
+  "sha": "144b66e24a22c6464395d8e2da0e2e9ede17e2516af7b0a0d4ecb2284a09614a",
+  "length": 99205888,
+  "parts": [
+    {
+      "name": "loft-0-84a20c3e39.bin",
+      "at": 0,
+      "mode": "gzip",
+      "stride": 0,
+      "length": 848
+    },
+    {
+      "name": "loft-1-b766b4e656.bin",
+      "at": 2260,
+      "mode": "planes",
+      "stride": 1,
+      "length": 1573561
+    },
+    {
+      "name": "loft-2-5d885fc7f2.bin",
+      "at": 7002260,
+      "mode": "planes",
+      "stride": 1,
+      "length": 1572691
+    },
+    {
+      "name": "loft-3-1c5c8494e0.bin",
+      "at": 14002260,
+      "mode": "planes",
+      "stride": 1,
+      "length": 1563747
+    },
+    {
+      "name": "loft-4-239e95f156.bin",
+      "at": 21002260,
+      "mode": "planes",
+      "stride": 1,
+      "length": 862435
+    },
+    {
+      "name": "loft-5-689f704aed.bin",
+      "at": 24659164,
+      "mode": "xyz",
+      "stride": 3,
+      "length": 2996662
+    },
+    {
+      "name": "loft-6-e0b8a334b4.bin",
+      "at": 31659160,
+      "mode": "xyz",
+      "stride": 3,
+      "length": 2968245
+    },
+    {
+      "name": "loft-7-ad1596741e.bin",
+      "at": 38659156,
+      "mode": "xyz",
+      "stride": 3,
+      "length": 12514
+    },
+    {
+      "name": "loft-8-da217dcc21.bin",
+      "at": 38683876,
+      "mode": "uv",
+      "stride": 2,
+      "length": 3258579
+    },
+    {
+      "name": "loft-9-28f42c3f99.bin",
+      "at": 45683876,
+      "mode": "uv",
+      "stride": 2,
+      "length": 1086502
+    },
+    {
+      "name": "loft-10-d57e7567b0.bin",
+      "at": 48033684,
+      "mode": "planes",
+      "stride": 3,
+      "length": 5581474
+    },
+    {
+      "name": "loft-11-a0a8967b2f.bin",
+      "at": 55033680,
+      "mode": "planes",
+      "stride": 3,
+      "length": 5631001
+    },
+    {
+      "name": "loft-12-0ddcd34f8f.bin",
+      "at": 62033676,
+      "mode": "planes",
+      "stride": 3,
+      "length": 21322
+    },
+    {
+      "name": "loft-13-e957fc3eba.bin",
+      "at": 62058396,
+      "mode": "raw",
+      "stride": 0,
+      "length": 7000000
+    },
+    {
+      "name": "loft-14-06add17030.bin",
+      "at": 69058396,
+      "mode": "raw",
+      "stride": 0,
+      "length": 7000000
+    },
+    {
+      "name": "loft-15-e027095861.bin",
+      "at": 76058396,
+      "mode": "raw",
+      "stride": 0,
+      "length": 1599940
+    },
+    {
+      "name": "loft-16-2759c5e1aa.bin",
+      "at": 77658336,
+      "mode": "raw",
+      "stride": 0,
+      "length": 1650380
+    },
+    {
+      "name": "loft-17-818f918fae.bin",
+      "at": 79308716,
+      "mode": "raw",
+      "stride": 0,
+      "length": 7000000
+    },
+    {
+      "name": "loft-18-75e20c30cb.bin",
+      "at": 86308716,
+      "mode": "raw",
+      "stride": 0,
+      "length": 7000000
+    },
+    {
+      "name": "loft-19-25553c4d0e.bin",
+      "at": 93308716,
+      "mode": "raw",
+      "stride": 0,
+      "length": 5897172
+    }
+  ],
+  "triangles": 2054742
+}

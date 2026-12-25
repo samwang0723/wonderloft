@@ -1,0 +1,235 @@
+import * as THREE from 'three';
+
+// Measured centreline in the native bedroom coordinate system. The two bends
+// in the scan are asymmetric: the right turn flattens toward the front.
+function buildLoop() {
+  const points = [
+    [.698,.6919],[.649,.6919],[.595,.6919],[.541,.6919],[.489,.6918],
+    [.449,.6844],[.414,.6615],[.3915,.626],[.3837,.585],
+    [.3916,.5445],[.414,.5107],[.449,.4873],[.489,.4794],
+    [.532,.4792],[.585,.4792],[.643,.4793],[.681,.4806],
+    [.718,.492],[.754,.514],[.779,.539],[.796,.57],
+    [.803,.600],[.801,.632],[.79,.657],[.768,.676],[.735,.6885],
+  ].map(([x,z]) => new THREE.Vector3(x,0,z));
+  const curve = new THREE.CatmullRomCurve3(points,true);
+  curve.arcLengthDivisions = 1024;
+  curve.updateArcLengths();
+  const length = curve.getLength(), segments = 512;
+  const path = curve.getSpacedPoints(segments);
+  const step = length / segments;
+  function sample(s, out) {
+    const f = ((s % length + length) % length) / step;
+    const i = Math.min(segments-1, Math.floor(f));
+    return out.lerpVectors(path[i],path[i+1],f-i);
+  }
+  function nearest(x,z) {
+    const p = new THREE.Vector3(x,0,z), u = new THREE.Vector3();
+    let best = Infinity, result = 0;
+    for (let i=0;i<segments;i++) {
+      u.subVectors(path[i+1],path[i]);
+      const t = THREE.MathUtils.clamp(((x-path[i].x)*u.x+(z-path[i].z)*u.z)/u.lengthSq(),0,1);
+      const d = u.multiplyScalar(t).add(path[i]).distanceToSquared(p);
+      if (d < best) { best = d; result = (i+t)*step; }
+    }
+    return result;
+  }
+  return {sample, nearest, length};
+}
+
+// The wheels are welded into the rails in the original mesh. Fill the
+// exposed areas with a continuous double-grooved wooden track cap.
+function trackCap(loop) {
+  const positions=[], colors=[], uvs=[], indices=[];
+  const profile = [
+    [-.0145,-.3334,0x946948],[-.0145,-.33045,0xbc9068],
+    [-.0124,-.33027,0xe1b98d],[-.0094,-.33027,0xd3ab80],
+    [-.0087,-.33056,0x896641],[-.0067,-.33056,0x886344],
+    [-.006,-.33027,0xe2b988],[.006,-.33027,0xe2b988],
+    [.0067,-.33056,0x886344],[.0087,-.33056,0x896641],
+    [.0094,-.33027,0xd3ab80],[.0124,-.33027,0xe1b98d],
+    [.0145,-.33045,0xbc9068],[.0145,-.3334,0x946948],
+  ].map(([w,h,c])=>[w,h,new THREE.Color(c)]);
+  const p = new THREE.Vector3(), t = new THREE.Vector3(), q = new THREE.Vector3();
+  const steps = 280, width = profile.length;
+  for(let i=0;i<steps;i++) {
+    const s = loop.length * i / steps;
+    loop.sample(s,p);
+    loop.sample(s+.002,t).sub(loop.sample(s-.002,q)).normalize();
+    const seam = i%20===0 ? .69 : 1;
+    for(let j=0;j<width;j++) {
+      const [w,h,c] = profile[j];
+      positions.push(p.x - t.z*w,h,p.z + t.x*w);
+      colors.push(c.r*seam,c.g*seam,c.b*seam);
+      uvs.push((j+.5)/width,(i+.5)/steps);
+      if(j+1<width) {
+        const a=i*width+j,b=((i+1)%steps)*width+j;
+        indices.push(a,a+1,b,b,a+1,b+1);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  const cap = new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.86}));
+  cap.name='Beech rail inlay';
+  // The software renderer samples vertex tint from a miniature linear lookup.
+  const swatch=new Uint8ClampedArray(width*steps*4);
+  for(let i=0;i<colors.length/3;i++){
+    const c=new THREE.Color().fromArray(colors,i*3).convertLinearToSRGB();
+    swatch.set([c.r*255,c.g*255,c.b*255,255],i*4);
+  }
+  cap.material.userData.lookup={data:swatch,width,height:steps};
+  cap.receiveShadow = true;
+  return cap;
+}
+
+function extractCars(mesh) {
+  const g = mesh.geometry;
+  const idx = g.index.array, p = g.attributes.position.array;
+  const bins = [[],[],[],[]];
+  let keep=0;
+  // Fast reject on first vertex, then classify only the candidate faces.
+  // Existing position, normal, tangent, UV and AO buffers remain untouched.
+  for(let i=0;i<idx.length;i+=3) {
+    const a=idx[i]*3;
+    if(p[a+1]<-.308 && p[a+1]>-.3354 && p[a]>.53 && p[a]<.717 &&
+       p[a+2]>.455 && p[a+2]<.713) {
+      const b=idx[i+1]*3,c=idx[i+2]*3;
+      if(p[a+1]+p[b+1]+p[c+1]>-.33042*3) {
+        const x=(p[a]+p[b]+p[c])/3,z=(p[a+2]+p[b+2]+p[c+2])/3;
+        const car = z>.675 && z<.708 && x>.538 && x<.712 ?
+          (x<.5996 ? 0 : x<.6503 ? 1 : 2) :
+          z>.46 && z<.496 && x>.575 && x<.651 ? 3 : -1;
+        if (car>=0) {
+          bins[car].push(idx[i],idx[i+1],idx[i+2]);
+          continue;
+        }
+      }
+    }
+    if(keep!==i) {
+      idx[keep]=idx[i]; idx[keep+1]=idx[i+1]; idx[keep+2]=idx[i+2];
+    }
+    keep+=3;
+  }
+  g.setIndex(new THREE.BufferAttribute(idx.subarray(0,keep),1));
+  return bins.map((faces,i)=>{
+    const piece = new THREE.BufferGeometry();
+    for (const [key,attribute] of Object.entries(g.attributes)) piece.setAttribute(key,attribute);
+    piece.setIndex(faces);
+    // Shared attributes span the full room. Bound only the piece for culling.
+    const box = new THREE.Box3(), v = new THREE.Vector3();
+    for(const id of faces) box.expandByPoint(v.fromArray(p,3*id));
+    piece.boundingBox = box;
+    piece.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    const car = new THREE.Mesh(piece, mesh.material);
+    car.name=['Red engine','Gold coach','Rose coach','Blue engine'][i];
+    car.castShadow=mesh.castShadow;
+    car.receiveShadow=mesh.receiveShadow;
+    return car;
+  });
+}
+
+export function createTrain(roomMesh,scene) {
+  const loop=buildLoop(), actors=extractCars(roomMesh);
+  const train = new THREE.Group();
+  train.name='Wooden railway';
+  train.add(trackCap(loop),...actors);
+  scene.add(train);
+  const cars = actors.map((mesh,i)=>{
+    const x=[.571,.625,.678,.613][i],z=i===3 ? .4786 : .69165;
+    return {mesh,x,z,start:loop.nearest(x,z),flipped:i===3};
+  });
+  // A rounded pivot sits behind each pair of cut faces. It remains covered
+  // on a straight and fills the small wedge as the two coach ends diverge.
+  const pivots = new THREE.InstancedMesh(new THREE.SphereGeometry(.0084,10,6),
+    new THREE.MeshStandardMaterial({color:0x8c462b,roughness:.71}),2);
+  pivots.name='Carriage couplers';
+  pivots.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  pivots.frustumCulled=false;
+  pivots.visible=false;
+  train.add(pivots);
+  const pivotMatrix = new THREE.Matrix4().makeScale(1,.57,1);
+  const centre = new THREE.Vector3(), ahead = new THREE.Vector3(), behind = new THREE.Vector3();
+  const engine = new THREE.Vector3(cars[0].x,-.314,cars[0].z);
+  const stack = new THREE.Vector3(), puffTransform=new THREE.Object3D();
+  const smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),
+    new THREE.MeshBasicMaterial({color:0xfff9ed,transparent:true,opacity:.48,depthWrite:false}),6);
+  smoke.name='Little steam clouds';
+  smoke.frustumCulled=false;
+  smoke.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  smoke.count=0;
+  train.add(smoke);
+  const puffs = Array.from({length:6},()=>({p:new THREE.Vector3(),age:1}));
+  let running=false,speed=0,distance=0,timer=0,next=0;
+  function place() {
+    for(const car of cars) {
+      const s=car.start+distance;
+      loop.sample(s,centre);
+      // Use a chord between the axles so the three coaches turn separately
+      // while their bodies stay rigid even in the tightest bend.
+      loop.sample(s+.021,ahead).sub(loop.sample(s-.021,behind)).normalize();
+      const c = car.flipped ? ahead.x : -ahead.x;
+      const sn = car.flipped ? -ahead.z : ahead.z;
+      car.mesh.rotation.y=Math.atan2(sn,c);
+      car.mesh.position.set(centre.x-c*car.x-sn*car.z,0,centre.z+sn*car.x-c*car.z);
+      if(car===cars[0]) {
+        engine.copy(centre); engine.y=-.314;
+        stack.copy(engine).addScaledVector(ahead,.012); stack.y+=.003;
+      }
+    }
+    for(let i=0;i<2;i++) {
+      const x = i===0 ? .5996 : .6503;
+      const a=cars[i].mesh, b=cars[i+1].mesh;
+      centre.set(x,-.325,.69165).applyQuaternion(a.quaternion).add(a.position);
+      behind.set(x,-.325,.69165).applyQuaternion(b.quaternion).add(b.position);
+      pivots.setMatrixAt(i,pivotMatrix.setPosition(centre.lerp(behind,.5)));
+    }
+    pivots.visible=true;
+    pivots.instanceMatrix.needsUpdate=true;
+  }
+  function update(dtSeconds) {
+    if(!running && !speed && !smoke.count) return false;
+    const dt=THREE.MathUtils.clamp(dtSeconds,0,.12);
+    const target=running ? .184 : 0;
+    speed+=THREE.MathUtils.clamp(target-speed,-dt*.55,dt*.42);
+    if(speed>0) {
+      distance=(distance+dt*speed)%loop.length;
+      place();
+      timer-=dt;
+      if(timer<=0 && speed>.03) {
+        puffs[next].p.copy(stack);
+        puffs[next].age=0;
+        next=(next+1)%puffs.length;
+        timer=.19;
+      }
+    }
+    let count=0;
+    for(const puff of puffs) {
+      if(puff.age>=1) continue;
+      const t=Math.min(1,puff.age+=dt/.9);
+      puffTransform.position.copy(puff.p);
+      puffTransform.position.x+=.011*t*t;
+      puffTransform.position.y+=.061*t;
+      puffTransform.scale.setScalar((.003+.008*t)*(1-t*t*t*t));
+      puffTransform.updateMatrix();
+      smoke.setMatrixAt(count++,puffTransform.matrix);
+    }
+    smoke.count=count;
+    smoke.instanceMatrix.needsUpdate=true;
+    return true;
+  }
+  function reset() {
+    running=false;
+    speed=distance=timer=next=0;
+    for(const car of cars) { car.mesh.position.set(0,0,0); car.mesh.rotation.y=0; }
+    engine.set(cars[0].x,-.314,cars[0].z);
+    for(const p of puffs) p.age=1;
+    pivots.visible=false;
+    smoke.count=0;
+  }
+  return {toggle(){running=!running;return running;},update,reset,
+          getPosition(){return engine.clone();}};
+}

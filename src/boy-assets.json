@@ -1,0 +1,91 @@
+{
+  "sha": "ae5f053bdea6373963d7ec8670636826509333f25ca2ca09e58fbac4ed621033",
+  "length": 52858632,
+  "parts": [
+    {
+      "name": "boy-0-7e24153a88.bin",
+      "at": 0,
+      "mode": "gzip",
+      "stride": 0,
+      "length": 888
+    },
+    {
+      "name": "boy-1-248bd189f8.bin",
+      "at": 2324,
+      "mode": "planes",
+      "stride": 1,
+      "length": 1515725
+    },
+    {
+      "name": "boy-2-319d493e8a.bin",
+      "at": 7002324,
+      "mode": "planes",
+      "stride": 1,
+      "length": 281372
+    },
+    {
+      "name": "boy-3-4ed53a742b.bin",
+      "at": 8213108,
+      "mode": "planes",
+      "stride": 3,
+      "length": 2879528
+    },
+    {
+      "name": "boy-4-5646550b74.bin",
+      "at": 12759464,
+      "mode": "planes",
+      "stride": 2,
+      "length": 1901354
+    },
+    {
+      "name": "boy-5-9268f89c77.bin",
+      "at": 15790368,
+      "mode": "planes",
+      "stride": 3,
+      "length": 3469787
+    },
+    {
+      "name": "boy-6-984d0e38ff.bin",
+      "at": 20336724,
+      "mode": "raw",
+      "stride": 0,
+      "length": 7000000
+    },
+    {
+      "name": "boy-7-fe3c65481d.bin",
+      "at": 27336724,
+      "mode": "raw",
+      "stride": 0,
+      "length": 6858792
+    },
+    {
+      "name": "boy-8-6ea9a2c7b7.bin",
+      "at": 34195516,
+      "mode": "raw",
+      "stride": 0,
+      "length": 1043700
+    },
+    {
+      "name": "boy-9-0dd44a760d.bin",
+      "at": 35239216,
+      "mode": "raw",
+      "stride": 0,
+      "length": 7000000
+    },
+    {
+      "name": "boy-10-c8c4dd56a5.bin",
+      "at": 42239216,
+      "mode": "raw",
+      "stride": 0,
+      "length": 7000000
+    },
+    {
+      "name": "boy-11-c237a46d02.bin",
+      "at": 49239216,
+      "mode": "raw",
+      "stride": 0,
+      "length": 3619416
+    }
+  ],
+  "triangles": 684232
+}
