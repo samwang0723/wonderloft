@@ -1,3 +1,4 @@
+import {createCanvas,loadImage} from '@napi-rs/canvas';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
@@ -10,10 +11,8 @@ import {interior} from '../src/interior.js';
 import meta from '../src/assets.json' with {type:'json'};
 // Node-only structure and behavior regression tests. Browser QA covers paint.
 globalThis.self=globalThis;
-globalThis.createImageBitmap=async(blob)=>{const size=blob.size<2000000?2048:4096;return {width:size,height:size}};
-const noop=()=>{};
-const ctx=new Proxy({}, {get:(o,k)=>o[k]??(k.startsWith('create')?()=>({addColorStop:noop}):noop)});
-globalThis.document={createElement(){return {getContext(){return ctx}}}};
+globalThis.createImageBitmap=async blob=>loadImage(Buffer.from(await blob.arrayBuffer()));
+globalThis.document={createElement:()=>createCanvas(1,1)};
 const raw=new Uint8Array(meta.length);
 for(const p of meta.parts){
  const b=readFileSync('dist/art/'+p.name);unpack(p.mode==='raw'?b:gunzipSync(b),p,raw)
@@ -26,6 +25,28 @@ for(const time of ['Day','Sunset','Night'])for(const weather of ['Clear','Cloudy
  for(const pt of rig.lighting.lights)assert(Number.isFinite(pt.intensity));
  rig.sync({...state,lamp:false});assert.equal(rig.lighting.lights[0].intensity,0);
 }
+// Keep the window projection, oak, textile and numeric-map guard in the
+// same shader. A changed Three.js chunk token can silently drop a layer.
+const shader={...T.ShaderLib.standard,uniforms:{}};
+room.material.onBeforeCompile(shader);
+for(const key of ['finishes','oakBoards','beam','slope','sunColor'])assert(shader.uniforms[key],key);
+for(const code of ['vTint','oakWeight','texelRoughness.r','mapN.z < .5','windowDistance'])
+ assert(shader.fragmentShader.includes(code),code);
+const missing=[];
+scene.traverse(obj=>{
+ if(!obj.isMesh||obj.isInstancedMesh)return;
+ const g=obj.geometry;
+ if(obj.material.map){
+  const img=obj.material.map.image;
+  if(!img.width||!img.height)missing.push(obj.name);
+ }
+ if(g.attributes.ao)assert.equal(g.attributes.ao.count,g.attributes.position.count);
+});
+assert.deepEqual(missing,[]);
+for(const label of ['Linen cushion','Folded cotton throw','Birch climbing panel','Study desk fittings','Play table and quilt','Alphabet block A']){
+ assert(scene.getObjectByName(label),'Missing '+label);
+}
+console.log('Pass: fitted surfaces, combined room shader, map dimensions and occlusion channels.');
 const small=littleBoard(scene);
 assert.equal(small.group.parent,scene);
 scene.updateMatrixWorld(true);
@@ -92,10 +113,23 @@ console.log('Pass: 40 bones, all vertex weights, CPU skinning parity, foot place
 const {routine,activityNames}=await import('../src/routine.js');
 const life=routine(helper,rig.anchor,{time:'Day'}),seen=new Set();
 const previous=rig.anchor.position.clone();
-let maxDisplacement=0;
+// Check the eye and mouth sightlines from the in-app rest camera. A room-only
+// render will miss a perfectly textured cushion intersecting the child's face.
+const bedding=scene.getObjectByName('Reading nook');
+const view=new T.Vector3(Math.sin(1.334)*Math.cos(.159),Math.sin(.159),Math.cos(1.334)*Math.cos(.159));
+const ray=new T.Raycaster(new T.Vector3(),view,.0001,.36);
+let maxDisplacement=0,checkedRest=false;
 for(let i=0;i<1440;i++){
  life.update(.08);seen.add(life.label);
  scene.updateMatrixWorld(true);
+ if(!checkedRest&&life.label==='Resting'){
+  for(const [x,y,z] of [[-.031,.073,.094],[.031,.073,.094],[0,.025,.106]]){
+   ray.ray.origin.set(x,y,z).applyMatrix4(helper.head.matrixWorld);
+   const blockers=ray.intersectObject(bedding,true);
+   assert.equal(blockers.length,0,'Rest camera blocked by '+blockers[0]?.object.name);
+  }
+  checkedRest=true;
+ }
  const step=rig.anchor.position.distanceTo(previous);
  maxDisplacement=Math.max(maxDisplacement,step);
  assert(step<.076,'Unexpected jump '+step+' in '+life.label);
@@ -105,6 +139,7 @@ for(let i=0;i<1440;i++){
 for(const label of ['Playing catch','Climbing the stairs','Sitting down','Sliding','Reading','Resting']){
  assert(seen.has(label),'Missing activity '+label);
 }
+assert(checkedRest);
 life.toggle();
 const oldTime=life.time;
 life.update(.1);

@@ -14,6 +14,20 @@ Use Node 22 or newer and run `npm ci`, `npm test` and `npm run build`. Serve `di
 
 Each original asset is fully represented in the checked-in chunks. When re-packing this same source file, use `node tools/pack.mjs /path/to/room.glb`. The packer preserves exact floating point data, face winding, index order and encoded images. The loader reconstructs 99,205,888 bytes and checks the original digest on secure origins. The train separates 6,003 triangles from the single indexed mesh during loading. Together the room and moving cars still have 2,054,742 source triangles. Extra trim, rails, lights and a new rug surface are separate from that count. Repack the matching character with `node tools/pack.mjs /path/to/character.glb boy`. Its original 52,858,632 bytes include 684,232 triangles. The combined source triangle count is 2,738,974.
 
+## Room material review
+
+Run `npm run review` to capture the room without the child at 18 fixed camera positions. This command uses the real assets, procedural surfaces, lighting, weather, and software rasterizer. It writes PNGs, a labeled contact sheet and a numeric report to the ignored `review/` directory. Inspect seams, intersections and fabric scale in the close-ups. Also inspect the WebGL path for normal maps, specular highlights, shadows and shader errors.
+
+```sh
+npm run review -- review/round1 all Day-Clear,Night-Clear
+npm run review -- review/round2 window,bed,desk,table,railway Sunset-Clear,Day-Rain,Night-Snow
+WIDTH=1000 npm run review -- review/switches desk Night-Clear-on,Night-Clear-off
+```
+
+The command returns a nonzero exit code for broken original geometry, missing finish maps, black frames, empty views, excessive clipping or flat output. These checks flag rendering failures. Individual material errors still need a visual comparison with the same camera and light settings. The review files stay outside the deployed bundle.
+
+The floor uses an in-memory 2048 × 2048 oak field. Surface masks and generated fabric details use room coordinates. Fitted cushions, toys, joinery, the climbing panel and desk pieces retain the original faces underneath. The static additions share the room's ambient occlusion and window projection. Small parts of the original pillow and toy cores are inset under the new covers. The source GLBs and baked maps remain unchanged.
+
 ## GitHub Pages
 
 Pages serves the root of the `gh-pages` branch. The source and built bundle are versioned together on `main`. Paths in the bundle use the project directory, including the 32 original asset parts. The empty `.nojekyll` file keeps static names intact.

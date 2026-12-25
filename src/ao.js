@@ -1,5 +1,5 @@
 // Multiscale tangent-sphere AO for the Wonderland loft, in original GLB space.
-export function occlusion(positions, normals, indices) {
+export function occlusion(positions, normals, indices, details=[]) {
   const p=positions,n=normals,idx=indices;
   let w=320,h=144,d=288;
   const pitch=160;
@@ -29,6 +29,9 @@ export function occlusion(positions, normals, indices) {
     }
   }
   const ao=new Float32Array(p.length/3);
+  // Sample the same light field on fitted covers, furniture and joinery.
+  // They sit on the scan, so voxelising them again would double the shadow.
+  const surfaces=[{p,n,ao},...details];
   for(let level=0;level<5;level++) {
     const plane=w*h, len=plane*d;
     const buf=cells;
@@ -51,7 +54,7 @@ export function occlusion(positions, normals, indices) {
     // The 1.85-cell offset and low-end bias suppress self-shadowing on flat surfaces.
     const scale=pitch/(1<<level);
     const tx=w/2-.5,ty=h/2-.5,tz=d/2-.5;
-    for(let j=0,i=0;j<ao.length;j++,i+=3){
+    for(const {p,n,ao} of surfaces)for(let j=0,i=0;j<ao.length;j++,i+=3){
       const x=p[i]*scale+tx+n[i]*1.85,
             y=p[i+1]*scale+ty+n[i+1]*1.85,
             z=p[i+2]*scale+tz+n[i+2]*1.85;
@@ -76,6 +79,6 @@ export function occlusion(positions, normals, indices) {
     }
     w>>=1;h>>=1;d>>=1;
   }
-  for(let j=0;j<ao.length;j++)ao[j]=.35+.65*Math.exp(-ao[j]/100);
+  for(const {ao} of surfaces)for(let j=0;j<ao.length;j++)ao[j]=.35+.65*Math.exp(-ao[j]/100);
   return ao;
 }

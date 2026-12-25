@@ -6,14 +6,16 @@
   "scripts": {
     "build": "node build.mjs",
     "pages": "node tools/pages.mjs",
-    "test": "node tools/verify.mjs && node tools/lesson-test.mjs && node tools/frame-test.mjs && node tools/scene-test.mjs && node tools/surface-test.mjs && node tools/topics-test.mjs && node tools/growth-test.mjs && node tools/teach-input-test.mjs && node tools/times-test.mjs && node tools/chinese-test.mjs && node tools/practice-test.mjs"
+    "test": "node tools/verify.mjs && node tools/lesson-test.mjs && node tools/frame-test.mjs && node tools/scene-test.mjs && node tools/surface-test.mjs && node tools/topics-test.mjs && node tools/growth-test.mjs && node tools/teach-input-test.mjs && node tools/times-test.mjs && node tools/chinese-test.mjs && node tools/practice-test.mjs",
+    "review": "node tools/room-review.mjs"
   },
   "dependencies": {
-    "three": "0.180.0",
+    "@fontsource-variable/fredoka": "^5.2.5",
     "@fontsource-variable/nunito": "^5.2.5",
-    "@fontsource-variable/fredoka": "^5.2.5"
+    "three": "0.180.0"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "1.2.1",
     "esbuild": "0.25.10"
   }
 }

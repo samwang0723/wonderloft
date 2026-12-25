@@ -1,3 +1,5 @@
+import {sampleFinish} from './finishes.js';
+import {sampleOak} from './parquet.js';
 import {softwareSkin} from './skin.js';
 // Orthographic fallback for WebGL-disabled browsers. Shares the Three.js scene,
 // camera, indexed primitives, light rig and full-resolution source maps.
@@ -51,6 +53,7 @@ function contact(sm,x,y,z,d){
 }
 function illuminate(out,rgba,width,height,inv,mats,rig,offsetX=0,offsetY=0,fullW=width,fullH=height){
  const {hemi,key,fill,lights,sunColor,beam,slope}=rig;
+ const plank=[0,0,0],finish=[0,0,0,0,0];
  const h=hemi.color.clone().multiplyScalar(hemi.intensity/Math.PI),g=hemi.groundColor.clone().multiplyScalar(hemi.intensity/Math.PI);
  const k=key.color.clone().multiplyScalar(key.intensity/Math.PI),f=fill.color.clone().multiplyScalar(fill.intensity/Math.PI);
  const d=key.position.clone().normalize(),l=fill.position.clone().normalize();
@@ -94,6 +97,8 @@ function illuminate(out,rgba,width,height,inv,mats,rig,offsetX=0,offsetY=0,fullW
     const rot=mat.normal,n0=u[p+2],n1=u[p+3],n2=u[p+4];
     let nx=rot[0]*n0+rot[3]*n1+rot[6]*n2,ny=rot[1]*n0+rot[4]*n1+rot[7]*n2,nz=rot[2]*n0+rot[5]*n1+rot[8]*n2;
     let invN=1/Math.sqrt(nx*nx+ny*ny+nz*nz+.000001);nx*=invN;ny*=invN;nz*=invN;
+    if(mat.mill && sampleFinish(finish,mat.mill,srgb,x,y,z,nx,ny,nz,r,gr,b)){r=finish[0];gr=finish[1];b=finish[2]}
+    if(mat.oak && y<-.332 && sampleOak(plank,mat.oak,x,y,z,ny,r,gr,b)){[r,gr,b]=plank}
     const up=ny*.5+.5,ao=u[p+5],facing=Math.max(0,d.x*nx+d.y*ny+d.z*nz),fl=Math.max(0,l.x*nx+l.y*ny+l.z*nz);
     const shadow=(sm&&facing>.04)?contact(sm,x,y,z,facing):1;
     const key=facing*shadow*ao;
@@ -112,8 +117,15 @@ function illuminate(out,rgba,width,height,inv,mats,rig,offsetX=0,offsetY=0,fullW
       const spot=beam.value*smooth(0,.038,edge)*(1-.8*smooth(.31,.49,bar))*smooth(-.02,.07,distance)*(1-.39*distance)*(.35+1.55*Math.max(0,(-nx+ny*sl+nz*.28)*kelvin));
       R+=tint.r*spot;G+=tint.g*spot;B+=tint.b*spot;
     }
-    const oc=(.18+.82*ao**1.55)*(.86+.14*shadow);
+    const bounce=1-smooth(.14,1.48,Math.sqrt((x+.87)**2+(.85*(y-.05))**2+(1.1*(z-.39))**2));
+    const oc=(.16+.84*ao**1.84)*(.86+.14*shadow)*(1+.25*bounce*Math.min(1,beam.value));
     r*=R*oc;gr*=G*oc;b*=B*oc;
+    const emission=mat.emitter;
+    if(emission&&emission.emissive.r){
+     r+=emission.emissive.r*emission.emissiveIntensity;
+     gr+=emission.emissive.g*emission.emissiveIntensity;
+     b+=emission.emissive.b*emission.emissiveIntensity;
+    }
     const lum=.25*r+.65*gr+.1*b;
     r=mix(lum,r,1.13);gr=mix(lum,gr,1.13);b=mix(lum,b,1.13);
    }
@@ -128,13 +140,13 @@ export function software(canvas,lighting,actor){
  let width,height,gbuf,signal='',mats,frame=0,dynamics=[],cacheKey='',base=0,attachments=[];
  function drawObject(mesh,matWorld,mvp,out,w,h){
   const mat=mesh.material;
-  out.tag=mats.push({im:mat.userData.lookup||texture(mat.map),color:mat.color||white,basic:mat.isMeshBasicMaterial,normal:new T.Matrix3().getNormalMatrix(matWorld).elements})-1;
-  if(mat===actor.model.material&&actor.eyelid.value>.001){
+  out.tag=mats.push({mill:mat.userData.mill,oak:mat.userData.oak,im:mat.userData.lookup||texture(mat.map),color:mat.color||white,basic:mat.isMeshBasicMaterial,emitter:mat.emissive?mat:null,normal:new T.Matrix3().getNormalMatrix(matWorld).elements})-1;
+  if(actor&&mat===actor.model.material&&actor.eyelid.value>.001){
     const q=new T.Matrix4().makeScale(1000,-1000,1000).setPosition(.34,73,-20);
     const eye=q.multiply(actor.head.matrixWorld.clone().invert());
     mats[out.tag].eye=eye.elements;mats[out.tag].lids=actor.eyelid.value;
   }
-  raster(mesh.geometry,new T.Matrix4().multiplyMatrices(mvp,matWorld),w,h,out,mat===actor.model.material?T.FrontSide:T.DoubleSide)
+  raster(mesh.geometry,new T.Matrix4().multiplyMatrices(mvp,matWorld),w,h,out,actor&&mat===actor.model.material?T.FrontSide:T.DoubleSide)
  }
  function projectScene(scene,camera,viewKey){
    if(canvas.width!==width||canvas.height!==height){canvas.width=cached.width=width;canvas.height=cached.height=height}
@@ -223,7 +235,7 @@ export function software(canvas,lighting,actor){
  }
  const patch=document.createElement('canvas');
  const fg=document.createElement('canvas'),fgCtx=fg.getContext('2d');
- const deform=softwareSkin(actor.model);
+ const deform=actor&&softwareSkin(actor.model);
  let personPixels,personData,actorSignal='';
  function drawActor(camera,stamp){
    const world=actor.model.matrixWorld;
@@ -271,6 +283,6 @@ export function software(canvas,lighting,actor){
    const key=viewKey+'@'+version;
    if(cacheKey!==viewKey)projectScene(scene,camera,viewKey);
    if(signal!==key)drawStatic(camera,key);
-   ctx.clearRect(0,0,width,height);ctx.drawImage(cached,0,0);drawActor(camera,key+'@'+poseVersion);train(key,railMoving)
+   ctx.clearRect(0,0,width,height);ctx.drawImage(cached,0,0);if(actor)drawActor(camera,key+'@'+poseVersion);train(key,railMoving)
  }}
 }

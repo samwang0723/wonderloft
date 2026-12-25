@@ -125,8 +125,8 @@ export function routine(actor,anchor,env){
  function rest(){
    travel('bed');
    const outer=planned;
-   const seat=point(-.548,-.448,pi2,-.271);
-   const edge=point(-.615,-.50,.047,-.271);
+   const seat=point(-.548,-.448,pi2,-.265);
+   const edge=point(-.615,-.50,.047,-.265);
    function intoBed(t,u){
      const fold=S(u,0,.84),along=S(u,.23,.998);
      const p=between(outer,seat,along);p.y=lerp(outer.y,seat.y,S(u,.18,.61));

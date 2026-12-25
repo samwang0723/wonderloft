@@ -1,3 +1,10 @@
+import {climbing} from './climbing.js';
+import {nursery} from './nursery.js';
+import {bunk,fitCovers} from './bunk.js';
+import {study} from './study.js';
+import {playmat} from './playmat.js';
+import {installFinishes} from './finishes.js';
+import {installOak} from './parquet.js';
 import {guardSurface} from './surface.js';
 import {clearance} from './clearance.js';
 import * as T from 'three';
@@ -49,11 +56,10 @@ export function interior(room,scene){
  const geo=room.geometry,mat=room.material;
  room.name='Wonderland loft';room.receiveShadow=true;room.castShadow=true;
  clearance(geo);
- const ao=occlusion(geo.attributes.position.array,geo.attributes.normal.array,geo.index.array);
- geo.setAttribute('ao',new T.BufferAttribute(ao,1));
+ fitCovers(geo);
  mat.map.anisotropy=8;mat.normalScale.set(.5,.5);
  const beam={value:1},slope={value:.64},sunColor={value:new T.Color('#ffdea1')};
- mat.onBeforeCompile=sh=>{
+ const roomLight=sh=>{
   Object.assign(sh.uniforms,{beam,slope,sunColor});
   sh.vertexShader='attribute float ao; varying float vSoft; varying vec3 vAt;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSoft = ao; vAt = (modelMatrix * vec4(position, 1.0)).xyz;');
   sh.fragmentShader='uniform float beam,slope; uniform vec3 sunColor;varying float vSoft;varying vec3 vAt;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
@@ -66,15 +72,24 @@ export function interior(room,scene){
    fw *= smoothstep(-.02,.07,d)*max(0.0,1.0-.39*d);
    float facing = max(dot(normal, normalize(mat3(viewMatrix)*vec3(-1.,slope,.28))),0.0);
    outgoingLight += diffuseColor.rgb*sunColor*beam*fw*(.35+1.55*facing);
-   outgoingLight *= mix(.18,1.0,pow(vSoft,1.55));
+   float windowDistance = length((vAt-vec3(-.87,.05,.39))*vec3(1.,.85,1.1));
+   float bounce = 1.-smoothstep(.14,1.48,windowDistance);
+   outgoingLight *= mix(.16,1.0,pow(vSoft,1.84))*(1.+.25*bounce*min(beam,1.));
    float l = dot(outgoingLight, vec3(.25,.65,.10));
    outgoingLight = max(vec3(0),mix(vec3(l),outgoingLight,1.13));
    outgoingLight = min(vec3(.82), outgoingLight) + .18*(1.-exp(-max(vec3(0.),outgoingLight-.82)*5.56));
    #include <opaque_fragment>`);
  };
- guardSurface(mat,.48);
+ mat.onBeforeCompile=roomLight;
  scene.add(room);
  const props=new T.Group();scene.add(props);
+ playmat(props);
+ bunk(props);
+ climbing(props);
+ nursery(props,room);
+ installFinishes(mat,geo);
+ installOak(mat,geo);
+ guardSurface(mat,.48);
  function mesh(g,m,x,y,z){
   let obj=new T.Mesh(g,m);obj.position.set(x,y,z);obj.receiveShadow=true;
   props.add(obj);return obj;
@@ -101,7 +116,7 @@ export function interior(room,scene){
  carpet.rotation.x=-PI/2;
  const monitor=mesh(new T.PlaneGeometry(.088,.048),new T.MeshBasicMaterial({map:screenArt()}),.2105,-.1204,-.7441);monitor.rotation.x=-.291;
  // Anchor the festoons to the gable and to the side of the upper bunk.
- const bulbs=[],wire=painted(0x80593b),warm=new T.MeshBasicMaterial({color:0xffebad});
+ const bulbs=[],wire=painted(0x80593b),warm=new T.MeshStandardMaterial({color:0xf3d7a2,roughness:.42});
  function bulb(p,r){
   const b=mesh(new T.SphereGeometry(r,14,10),warm,...p);bulbs.push(b);
  }
@@ -125,7 +140,7 @@ export function interior(room,scene){
  function point(color,xyz,radius,amount,type){
    let light=new T.PointLight(color,0,radius,2);light.position.set(...xyz);light.userData={amount,type};lights.push(light);scene.add(light);return light;
  }
- point(0xffc169,[.136,-.063,-.682],.52,.054,'lamp');
+ point(0xffc169,[.147,-.063,-.704],.52,.054,'lamp');
  point(0xffbb67,[-.652,.178,-.436],.62,.084,'bed');
  point(0xffb862,[-.585,-.087,-.43],.48,.041,'bed');
  point(0xffbe6a,[.657,-.202,.277],.59,.097,'tent');
@@ -133,15 +148,32 @@ export function interior(room,scene){
  point(0x7bd3ff,[.21,-.095,-.683],.25,.007,'laptop');
  point(0xffce8e,[.09,.265,.098],1.48,.55,'main');
  const lampbulb=mesh(new T.SphereGeometry(.012,18,12),new T.MeshBasicMaterial({color:0xfff3b2}),.138,-.052,-.699);
+ study(props,monitor,lampbulb);
  const glow=texture(128,128,c=>{let a=c.createRadialGradient(64,64,0,64,64,64);for(const [n,v] of [[0,1],[.11,.78],[.24,.4],[.5,.13],[1,0]])a.addColorStop(n,'rgba(255,255,255,'+v+')');c.fillStyle=a;c.fillRect(0,0,128,128)});
  const halos=[];
  function halo(p,r,opacity,type,color=0xffb143){
   let o=new T.Sprite(new T.SpriteMaterial({map:glow,color,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
   o.position.set(...p);o.scale.set(r,r,1);o.userData={opacity,type};halos.push(o);props.add(o)
  }
- halo([.14,-.051,-.684],.215,.80,'lamp');halo([.679,-.206,.388],.39,.56,'tent');
+ halo([.146,-.058,-.692],.215,.80,'lamp');halo([.679,-.206,.388],.39,.56,'tent');
  halo([.217,-.112,-.723],.13,.23,'laptop',0x71d9ff);
  for(const b of bulbs)halo(b.position.toArray(),.088,.78,'bed');
+ // Bind the window light and the room's occlusion field to static additions.
+ // Leave emissive surfaces, sprites and moving train parts independent.
+ props.updateMatrixWorld(true);
+ const details=[];
+ props.traverse(o=>{
+  if(!o.isMesh||!o.material.isMeshStandardMaterial)return;
+  o.material.onBeforeCompile=roomLight;
+  const g=o.geometry;
+  if(g.attributes.ao)return;
+  const p=g.attributes.position.clone().applyMatrix4(o.matrixWorld).array;
+  const n=g.attributes.normal.clone().applyNormalMatrix(new T.Matrix3().getNormalMatrix(o.matrixWorld)).array;
+  const ao=new Float32Array(p.length/3);
+  g.setAttribute('ao',new T.BufferAttribute(ao,1));details.push({p,n,ao});
+ });
+ const ao=occlusion(geo.attributes.position.array,geo.attributes.normal.array,geo.index.array,details);
+ geo.setAttribute('ao',new T.BufferAttribute(ao,1));details.length=0;
  const train=createTrain(room,scene);
  if(room.geometry.index.count/3+scene.getObjectByName('Wooden railway').children.slice(1,5).reduce((s,m)=>s+m.geometry.index.count/3,0)!==2054742)throw Error('Train geometry mismatch.');
  const anchor=new T.Group();anchor.name='Character anchor';anchor.position.set(-.12,-.3275,-.08);scene.add(anchor);
@@ -150,14 +182,15 @@ export function interior(room,scene){
   let cover={Clear:1,Cloudy:.53,Rain:.23,Snow:.45}[state.weather];
   hemi.color.set(night?0x93acff:golden?0xffddde:0xf5f9ff);
   hemi.groundColor.set(night?0x8271ad:golden?0xff9c84:0xffe6d4);
-  hemi.intensity=night?.59:golden?1.45:1.99;
+  hemi.intensity=night?.59:golden?1.23:1.59;
   key.color.set(night?0xb1c7ff:golden?0xffbb78:0xffeed5);
-  key.intensity=night?.39:golden?1.5*cover:1.78*cover;
-  fill.color.set(night?0x7caaff:golden?0xffac6e:0xfff0d3);
-  fill.intensity=night?.33:golden?.68:1.05*cover;
+  key.intensity=night?.39:golden?1.63*cover:1.88*cover;
+  fill.color.set(night?0x7caaff:golden?0xffac6e:0xfff6eb);
+  fill.intensity=night?.33:golden?.83:1.29*cover;
   lights.forEach(l=>{let {type,amount}=l.userData;l.intensity=amount*(type==='main'?(night?1:golden?.27:0):state[type]?1:0)});
   halos.forEach(l=>{l.visible=!!state[l.userData.type];l.material.opacity=l.userData.opacity});
-  warm.color.set(state.bed?0xfff6b9:0xf2ab4a);
+  warm.color.set(state.bed?0xfff6b9:0xf4dcb5);
+  warm.emissive.set(state.bed?0xffce67:0);warm.emissiveIntensity=1.25;
   monitor.visible=state.laptop;lampbulb.visible=state.lamp;
   slope.value=golden?.414:.66;beam.value=(night?.25:golden?2.01:1.61)*cover**2;
   sunColor.value.set(night?0x95b7ff:golden?0xffaa53:0xffe6a6);

@@ -1,3 +1,4 @@
+import {beech,carriage,marbles} from './rail-detail.js';
 import * as THREE from 'three';
 
 // Measured centreline in the native bedroom coordinate system. The two bends
@@ -39,49 +40,48 @@ function buildLoop() {
 // The wheels are welded into the rails in the original mesh. Fill the
 // exposed areas with a continuous double-grooved wooden track cap.
 function trackCap(loop) {
-  const positions=[], colors=[], uvs=[], indices=[];
+  const positions=[], uvs=[], indices=[];
   const profile = [
     [-.0145,-.3334,0x946948],[-.0145,-.33045,0xbc9068],
-    [-.0124,-.33027,0xe1b98d],[-.0094,-.33027,0xd3ab80],
-    [-.0087,-.33056,0x896641],[-.0067,-.33056,0x886344],
-    [-.006,-.33027,0xe2b988],[.006,-.33027,0xe2b988],
-    [.0067,-.33056,0x886344],[.0087,-.33056,0x896641],
-    [.0094,-.33027,0xd3ab80],[.0124,-.33027,0xe1b98d],
+    [-.0138,-.33027,0xe1b98d],[-.0131,-.33027,0xd3ab80],
+    [-.0126,-.33056,0x896641],[-.0099,-.33056,0x886344],
+    [-.0094,-.33027,0xe2b988],[.0094,-.33027,0xe2b988],
+    [.0099,-.33056,0x886344],[.0126,-.33056,0x896641],
+    [.0131,-.33027,0xd3ab80],[.0138,-.33027,0xe1b98d],
     [.0145,-.33045,0xbc9068],[.0145,-.3334,0x946948],
   ].map(([w,h,c])=>[w,h,new THREE.Color(c)]);
+  // Include the vertical side walls in the cross-track UV arc length.
+  // The centre spans most of the profile and needs proportionate texels.
+  let arc=0;
+  for(let j=0;j<profile.length;j++){
+    const [x,y]=profile[j],prev=profile[j-1];
+    if(prev)arc+=Math.hypot(x-prev[0],y-prev[1]);
+    profile[j].push(arc);
+  }
+  for(const point of profile)point[3]/=arc;
   const p = new THREE.Vector3(), t = new THREE.Vector3(), q = new THREE.Vector3();
   const steps = 280, width = profile.length;
-  for(let i=0;i<steps;i++) {
+  for(let i=0;i<=steps;i++) {
     const s = loop.length * i / steps;
     loop.sample(s,p);
     loop.sample(s+.002,t).sub(loop.sample(s-.002,q)).normalize();
-    const seam = i%20===0 ? .69 : 1;
     for(let j=0;j<width;j++) {
-      const [w,h,c] = profile[j];
-      positions.push(p.x - t.z*w,h,p.z + t.x*w);
-      colors.push(c.r*seam,c.g*seam,c.b*seam);
-      uvs.push((j+.5)/width,(i+.5)/steps);
-      if(j+1<width) {
-        const a=i*width+j,b=((i+1)%steps)*width+j;
+      const [w,h] = profile[j];
+      positions.push(p.x - t.z*w,h+.00044,p.z + t.x*w);
+      uvs.push(profile[j][3],i/steps);
+      if(i<steps&&j+1<width) {
+        const a=i*width+j,b=a+width;
         indices.push(a,a+1,b,b,a+1,b+1);
       }
     }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
   g.setIndex(indices);
   g.computeVertexNormals();
-  const cap = new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.86}));
+  const cap = new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:beech(profile),roughness:.63}));
   cap.name='Beech rail inlay';
-  // The software renderer samples vertex tint from a miniature linear lookup.
-  const swatch=new Uint8ClampedArray(width*steps*4);
-  for(let i=0;i<colors.length/3;i++){
-    const c=new THREE.Color().fromArray(colors,i*3).convertLinearToSRGB();
-    swatch.set([c.r*255,c.g*255,c.b*255,255],i*4);
-  }
-  cap.material.userData.lookup={data:swatch,width,height:steps};
   cap.receiveShadow = true;
   return cap;
 }
@@ -124,7 +124,7 @@ function extractCars(mesh) {
     for(const id of faces) box.expandByPoint(v.fromArray(p,3*id));
     piece.boundingBox = box;
     piece.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-    const car = new THREE.Mesh(piece, mesh.material);
+    const car = new THREE.Mesh(piece, new THREE.MeshStandardMaterial({color:0x383537,roughness:.61}));
     car.name=['Red engine','Gold coach','Rose coach','Blue engine'][i];
     car.castShadow=mesh.castShadow;
     car.receiveShadow=mesh.receiveShadow;
@@ -137,26 +137,39 @@ export function createTrain(roomMesh,scene) {
   const train = new THREE.Group();
   train.name='Wooden railway';
   train.add(trackCap(loop),...actors);
-  scene.add(train);
+  scene.add(train,marbles());
+  // A small inset lets the soft scan edges sit within the chassis. Preserve
+  // every triangle in the original shared buffer and rotate about its axle.
   const cars = actors.map((mesh,i)=>{
     const x=[.571,.625,.678,.613][i],z=i===3 ? .4786 : .69165;
-    return {mesh,x,z,start:loop.nearest(x,z),flipped:i===3};
+    const shell=carriage(i,x,z);
+    train.add(shell);
+    const core=new THREE.Vector3(.2*x,-.320*.26,.37*z);
+    mesh.scale.set(.8,.74,.63);mesh.position.copy(core);
+    return {mesh,shell,core,x,z,start:loop.nearest(x,z),flipped:i===3};
   });
   // A rounded pivot sits behind each pair of cut faces. It remains covered
   // on a straight and fills the small wedge as the two coach ends diverge.
-  const pivots = new THREE.InstancedMesh(new THREE.SphereGeometry(.0084,10,6),
+  const pivots = new THREE.InstancedMesh(new THREE.SphereGeometry(.0063,20,10),
     new THREE.MeshStandardMaterial({color:0x8c462b,roughness:.71}),2);
   pivots.name='Carriage couplers';
   pivots.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   pivots.frustumCulled=false;
-  pivots.visible=false;
   train.add(pivots);
   const pivotMatrix = new THREE.Matrix4().makeScale(1,.57,1);
   const centre = new THREE.Vector3(), ahead = new THREE.Vector3(), behind = new THREE.Vector3();
   const engine = new THREE.Vector3(cars[0].x,-.314,cars[0].z);
   const stack = new THREE.Vector3(), puffTransform=new THREE.Object3D();
-  const smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),
-    new THREE.MeshBasicMaterial({color:0xfff9ed,transparent:true,opacity:.48,depthWrite:false}),6);
+  // A soft opacity falloff towards the silhouette makes the steam dissolve
+  // without a hard bead around each puff, even at the closest zoom.
+  const steam=new THREE.MeshBasicMaterial({color:0xfff9ed,transparent:true,opacity:.52,depthWrite:false});
+  steam.onBeforeCompile=shader=>{
+    shader.vertexShader='varying float facing;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nfacing = abs((normalMatrix * normal).z);');
+    shader.fragmentShader='varying float facing;\n'+shader.fragmentShader.replace(
+      '#include <opaque_fragment>', 'diffuseColor.a *= pow(facing, 4.0);\n#include <opaque_fragment>');
+  };
+  const smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,3),steam,6);
   smoke.name='Little steam clouds';
   smoke.frustumCulled=false;
   smoke.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -175,21 +188,27 @@ export function createTrain(roomMesh,scene) {
       const sn = car.flipped ? -ahead.z : ahead.z;
       car.mesh.rotation.y=Math.atan2(sn,c);
       car.mesh.position.set(centre.x-c*car.x-sn*car.z,0,centre.z+sn*car.x-c*car.z);
+      car.shell.position.copy(car.mesh.position);
+      car.shell.quaternion.copy(car.mesh.quaternion);
+      car.mesh.position.add(behind.copy(car.core).applyQuaternion(car.mesh.quaternion));
       if(car===cars[0]) {
         engine.copy(centre); engine.y=-.314;
-        stack.copy(engine).addScaledVector(ahead,.012); stack.y+=.003;
+        stack.copy(engine).addScaledVector(ahead,.012); stack.y+=.014;
       }
     }
+    couple();
+  }
+  function couple() {
     for(let i=0;i<2;i++) {
       const x = i===0 ? .5996 : .6503;
-      const a=cars[i].mesh, b=cars[i+1].mesh;
+      const a=cars[i].shell, b=cars[i+1].shell;
       centre.set(x,-.325,.69165).applyQuaternion(a.quaternion).add(a.position);
       behind.set(x,-.325,.69165).applyQuaternion(b.quaternion).add(b.position);
       pivots.setMatrixAt(i,pivotMatrix.setPosition(centre.lerp(behind,.5)));
     }
-    pivots.visible=true;
     pivots.instanceMatrix.needsUpdate=true;
   }
+  couple();
   function update(dtSeconds) {
     if(!running && !speed && !smoke.count) return false;
     const dt=THREE.MathUtils.clamp(dtSeconds,0,.12);
@@ -224,10 +243,13 @@ export function createTrain(roomMesh,scene) {
   function reset() {
     running=false;
     speed=distance=timer=next=0;
-    for(const car of cars) { car.mesh.position.set(0,0,0); car.mesh.rotation.y=0; }
+    for(const {mesh,shell,core} of cars) {
+      mesh.position.copy(core); mesh.rotation.y=0;
+      shell.position.set(0,0,0); shell.rotation.y=0;
+    }
     engine.set(cars[0].x,-.314,cars[0].z);
     for(const p of puffs) p.age=1;
-    pivots.visible=false;
+    couple();
     smoke.count=0;
   }
   return {toggle(){running=!running;return running;},update,reset,
