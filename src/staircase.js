@@ -53,7 +53,7 @@ function fitCore(geo){
 
 // A single quarter-sawn oak map for all boards. Cut each part from a
 // different area with the direction of the fibres following its long axis.
-function oak(){
+export function oakGrain(){
  const w=1024,h=768,data=new Uint8Array(w*h*4);
  let seed=572;
  const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296-.5);
@@ -80,10 +80,10 @@ function oak(){
  return map;
 }
 
-export function staircase(scene,room){
+export function staircase(scene,room,grain=oakGrain()){
  fitCore(room.geometry);
  const root=new T.Group();root.name='Oak storage stairs';root.scale.setScalar(.001);scene.add(root);
- const grain=oak(),parts=new Map();
+ const parts=new Map();
  const wood=0xd4a978,blonde=0xe7c194,honey=0xcf9f70,edge=0xb9875b,walnut=0x795336;
  const brass=0xba8552,dark=0x573929;
  let serial=0;

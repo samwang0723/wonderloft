@@ -51,6 +51,27 @@ console.log('Pass: fitted surfaces, combined room shader, map dimensions and occ
 const small=littleBoard(scene);
 assert.equal(small.group.parent,scene);
 scene.updateMatrixWorld(true);
+// The cutaway used to hide the stand and the bottom of the chest. Test
+// the lowest orbit as well as the near-frontal phone view at night.
+const corner=scene.getObjectByName('Arts and music');
+const drawing=corner.getObjectByName('Crayon drawing').material.map;
+assert.equal(drawing.image.width,1024);
+assert.equal(drawing.colorSpace,T.SRGBColorSpace);
+const solids=[];
+scene.traverseVisible(obj=>{if(obj.isMesh&&obj.material.depthWrite)solids.push(obj);});
+for(const name of ['Drawing easel','Guitar stand','Toy chest']){
+ const item=corner.getObjectByName(name);
+ const bounds=new T.Box3().setFromObject(item,true);
+ assert(Math.abs(bounds.min.y+.3355)<.0001,name+' must meet the floor');
+ assert(bounds.min.x>.72&&bounds.max.x<.87,name+' outside the clear strip');
+ const pt=new T.Vector3(bounds.max.x+.001,bounds.min.y+.001,item.position.z*.001);
+ for(const angle of [.10,.339]){
+  const line=new T.Raycaster(pt,new T.Vector3(Math.cos(angle),Math.sin(angle),0),0,.3);
+  const hit=line.intersectObjects(solids,false)[0];
+  assert(!hit,name+' hidden by '+hit?.object.name);
+ }
+}
+console.log('Pass: art corner floor contacts and clear sightlines at low and mobile camera angles.');
 // Inspect the real faces, including every object merged into each finish.
 // An untransformed torus could leave the port open yet float over the rug.
 const stairs=scene.getObjectByName('Oak storage stairs'),loft=scene.getObjectByName('Oak loft frame');

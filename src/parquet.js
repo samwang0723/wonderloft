@@ -93,8 +93,7 @@ function boards(positions){
  return map;
 }
 
-export function installOak(mat,geo){
- const map=boards(geo.attributes.position.array);
+export function installOak(mat,geo,map=boards(geo.attributes.position.array)){
  mat.userData.oak=map.image.data;
  const previous=mat.onBeforeCompile,key=mat.customProgramCacheKey();
  mat.onBeforeCompile=function(shader,renderer){
@@ -126,6 +125,7 @@ export function installOak(mat,geo){
     `);
  };
  mat.customProgramCacheKey=()=>key+'|oak-v1';
+ return map;
 }
 
 // Match the GPU's bilinear colour sampling on the software fallback.

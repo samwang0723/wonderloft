@@ -1,6 +1,7 @@
 import {chute} from './chute.js';
 import {walls} from './walls.js';
-import {staircase} from './staircase.js';
+import {oakGrain,staircase} from './staircase.js';
+import {artCorner} from './art-corner.js';
 import {loftBeams} from './loft-beams.js';
 import {climbing} from './climbing.js';
 import {nursery} from './nursery.js';
@@ -90,13 +91,15 @@ export function interior(room,scene){
  playmat(props);
  bunk(props);
  walls(props);
- staircase(props,room);
+ const oak=oakGrain();
+ staircase(props,room,oak);
+ const strip=artCorner(props,room.geometry,oak);
  chute(props,room);
  loftBeams(props,room);
  climbing(props);
  nursery(props,room);
  installFinishes(mat,geo);
- installOak(mat,geo);
+ const oakBoards=installOak(mat,geo);
  guardSurface(mat,.48);
  function mesh(g,m,x,y,z){
   let obj=new T.Mesh(g,m);obj.position.set(x,y,z);obj.receiveShadow=true;
@@ -112,7 +115,7 @@ export function interior(room,scene){
  box(-.899,-.002,.862,.095,.786,.026,0xfff8f0,.009);
  box(.944,-.002,-.818,.028,.786,.094,0xfff8f0,.009);
  box(.028,-.353,.862,1.863,.055,.026,0xfff6e8,.005);
- box(.948,-.353,.020,.023,.055,1.704,0xfff6e8,.005);
+ box(.948,-.359,.020,.023,.043,1.704,0xfff6e8,.005);
  const carpet=mesh(new T.CircleGeometry(.263,160),new T.MeshStandardMaterial({map:rug(),roughness:.98}),-.092,-.3277,-.193);
  carpet.rotation.x=-PI/2;
  const monitor=mesh(new T.PlaneGeometry(.088,.048),new T.MeshBasicMaterial({map:screenArt()}),.2105,-.1204,-.7441);monitor.rotation.x=-.291;
@@ -150,6 +153,8 @@ export function interior(room,scene){
  point(0xffc783,[.635,-.209,.417],.41,.024,'tent');
  point(0x7bd3ff,[.21,-.095,-.683],.25,.007,'laptop');
  point(0xffce8e,[.09,.265,.098],1.48,.55,'main');
+ // Warm reflected light reaches the outward-facing sides at the cutaway.
+ point(0xffd2a0,[1.052,.023,-.212],.72,.148,'main');
  const lampbulb=mesh(new T.SphereGeometry(.012,18,12),new T.MeshBasicMaterial({color:0xfff3b2}),.138,-.052,-.699);
  study(props,monitor,lampbulb);
  const glow=texture(128,128,c=>{let a=c.createRadialGradient(64,64,0,64,64,64);for(const [n,v] of [[0,1],[.11,.78],[.24,.4],[.5,.13],[1,0]])a.addColorStop(n,'rgba(255,255,255,'+v+')');c.fillStyle=a;c.fillRect(0,0,128,128)});
@@ -175,6 +180,7 @@ export function interior(room,scene){
   const ao=new Float32Array(p.length/3);
   g.setAttribute('ao',new T.BufferAttribute(ao,1));details.push({p,n,ao});
  });
+ installOak(strip,geo,oakBoards);
  const ao=occlusion(geo.attributes.position.array,geo.attributes.normal.array,geo.index.array,details);
  geo.setAttribute('ao',new T.BufferAttribute(ao,1));details.length=0;
  const train=createTrain(room,scene);
