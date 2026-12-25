@@ -135,3 +135,13 @@ body:not(.live) .tools{visibility:hidden}
 @media(max-width:380px) and (min-height:491px){body.live h1{display:none}body.live header{justify-content:center}}
 @media(max-width:480px) and (min-height:491px){#journal .shop svg{max-height:52px}#journal .tryOn{padding:.65em .8em}}
 @media(max-height:490px){#journal .shop svg{max-height:50px}}
+#journal .subject-list{display:flex;gap:.38em;margin-bottom:.85em;background:#eeeadd;border-radius:16px;padding:4px}
+#journal .subject-list button{flex:1;font-size:.95em;border-radius:13px;padding:.52em .15em;line-height:1.2;min-height:39px}
+#journal .subject-list [aria-pressed=true]{background:#fff;color:#15584c;box-shadow:0 2px 4px #35270224}
+#journal .practice-tab{margin:.25em auto .9em;border:2px solid #3c806c;width:100%;border-radius:13px;color:#1b6454;padding:.56em .2em}
+#journal .chinese .sticker{background:#d7e5fa;color:#315b8c}
+#journal .chinese button:nth-child(even) .sticker{background:#f9dfdd;color:#aa423b}
+#journal .times .sticker{background:#ffedbc;color:#835415}
+#journal .times button:nth-child(even) .sticker{background:#d5eadf;color:#1c6559}
+#journal .all-lessons button>div{line-height:1.38}
+@media(max-width:740px){#journal .subject-list{margin-bottom:.65em}#journal .subject-list button{font-size:15px}#journal .times-grid{margin-top:.35em}}

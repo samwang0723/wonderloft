@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node tools/verify.mjs && node tools/lesson-test.mjs && node tools/frame-test.mjs && node tools/scene-test.mjs && node tools/surface-test.mjs && node tools/topics-test.mjs && node tools/growth-test.mjs && node tools/teach-input-test.mjs"
+    "pages": "node tools/pages.mjs",
+    "test": "node tools/verify.mjs && node tools/lesson-test.mjs && node tools/frame-test.mjs && node tools/scene-test.mjs && node tools/surface-test.mjs && node tools/topics-test.mjs && node tools/growth-test.mjs && node tools/teach-input-test.mjs && node tools/times-test.mjs && node tools/chinese-test.mjs && node tools/practice-test.mjs"
   },
   "dependencies": {
     "three": "0.180.0",

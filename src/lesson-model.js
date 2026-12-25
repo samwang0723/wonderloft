@@ -1,16 +1,17 @@
 // No network, microphone or personal data. A pupil replays an explicit
 // instruction against the quantities on a card. Verification is independent.
-import {more,extraQuestion,extraRepeat,extraSimulate} from './topics.js';
+import {extensions,subject} from './subjects.js';
+import {timesChoices} from './times.js';
 export const sets=[
  {id:'money',title:'找零錢',cards:[[52,38],[43,17],[60,24]],recall:[71,46]},
  {id:'candy',title:'數糖果',cards:[[4,3],[5,4],[2,6]],recall:[3,5]},
- {id:'pie',title:'分蔥油餅',cards:[[4],[8],[2,4]],recall:[6]},...more
+ {id:'pie',title:'分蔥油餅',cards:[[4],[8],[2,4]],recall:[6]},...extensions
 ];
 export function question(id,card){
  const [a,b]=card;
  if(id==='money')return '我有 '+a+' 元，買餅乾花了 '+b+' 元，還剩多少錢？';
  if(id==='candy')return '每袋有 '+a+' 顆糖，'+b+' 袋共有幾顆糖？';
- if(id!=='pie')return extraQuestion(id,card);
+ if(id!=='pie')return subject(id).question(id,card);
  return b?'一樣大的餅，分給 2 人或 4 人，哪邊每人拿得多？':a+' 個人分一張餅，每個人要一樣多。怎麼分？';
 }
 // A demonstration that matches one actual bag means 'copy the bag'.
@@ -18,7 +19,7 @@ export function question(id,card){
 const rCount=(rule,a)=>rule.perBag??a;
 export function repeat(rule,card){
  const [a,b]=card;
- if(rule.id)return extraRepeat(rule,card);
+ if(rule.id)return subject(rule.id).repeat(rule,card);
  switch(rule.kind){
   case 'difference':return '十位和個位都用大的減小的。';
   case 'exchange':return '我拿 1 枚十元換成 '+rule.count+' 枚一元，再付錢。';
@@ -31,7 +32,7 @@ export function repeat(rule,card){
 }
 export function simulate(id,card,r){
  const [a,b]=card;
- if(more.some(t=>t.id===id))return extraSimulate(id,card,r);
+ if(extensions.some(t=>t.id===id))return subject(id).simulate(id,card,r);
  if(id==='money'){
   const tens=Math.floor(a/10),ones=a%10,costTens=Math.floor(b/10),costOnes=b%10;
   if(r.kind==='exchange'){
@@ -62,26 +63,32 @@ export function simulate(id,card,r){
 export function lessons(saved){
  const blank=()=>({index:0,rule:null,stage:'ask',count:0,result:null,passed:0});
  const pages=sets.map(blank);
- let chosen=0;
+ let chosen=0,drill=null;
  function read(){
-  const topic=sets[chosen],p=pages[chosen],card=p.index===3?topic.recall:topic.cards[p.index];
-  return {...p,recall:p.index===3,chosen,id:topic.id,card,caption:question(topic.id,card),
+  const topic=sets[chosen],p=drill||pages[chosen],card=drill?drill.fact:p.index===3?topic.recall:topic.cards[p.index];
+  return {...p,practice:!!drill,recall:p.index===3,chosen,id:topic.id,card,caption:question(topic.id,card),
     completed:pages.map(page=>page.passed===3),review:p.rule?repeat(p.rule,card):''};
  }
  function send(action){
-  const page=pages[chosen],{stage,index,card,id,rule,result}=read();
+  if(/^fact-[1-9]x[1-9]$/.test(action)){
+   const fact=action.slice(5).split('x').map(Number);
+   chosen=sets.findIndex(t=>t.id==='times'+fact[0]);
+   drill={...blank(),fact};
+   return read();
+  }
+  const page=drill||pages[chosen],{stage,index,card,id,rule,result}=read();
   function accept(next){
     page.rule=next;page.result=null;page.stage='repeat';
   }
   if(action.startsWith('topic-')){
     const n=Number(action.slice(6));
-    if(Number.isInteger(n)&&sets[n])chosen=n;
-  }else if(action==='reset')pages[chosen]=blank();
-  else if(action==='recall')pages[chosen]={...blank(),passed:3,index:3};
+    if(Number.isInteger(n)&&sets[n]){chosen=n;drill=null}
+  }else if(action==='reset'){drill=null;pages[chosen]=blank()}
+  else if(action==='recall'){drill=null;pages[chosen]={...blank(),passed:3,index:3}}
   else if(action==='edit'){
     page.stage='ask';page.rule=null;page.result=null;
   }else if(stage==='ask'){
-    if(chosen>=3&&Object.hasOwn(sets[chosen].choices,action))accept({id,kind:action});
+    if(chosen>=3&&Object.hasOwn(drill?timesChoices(card):sets[chosen].choices,action))accept({id,kind:action});
     if(id==='money'){
      if(action==='difference')accept({kind:'difference'});
      if(action==='borrow')accept({kind:'exchange',count:1});
@@ -108,7 +115,7 @@ export function lessons(saved){
    page.result=simulate(id,card,rule);
    page.stage=rule.kind==='exchange'&&page.result.enough?'pay':'result';
   }else if(stage==='pay'&&action==='pay')page.stage='result';
-  else if(stage==='result'&&action==='next'&&result.ok&&index<2){
+  else if(stage==='result'&&action==='next'&&!drill&&result.ok&&index<2){
     page.index++;page.result=null;
     if(id==='pie'&&page.index===2){page.rule=null;page.stage='ask'}
     else page.stage='repeat';
@@ -143,8 +150,17 @@ export function lessons(saved){
    if(!['build','line'].includes(p.stage))p.count=n;
  }
  chosen=Number.isInteger(saved?.chosen)&&sets[saved.chosen]?saved.chosen:0;
+ const d=saved?.drill;
+ if(d&&typeof d.key==='string'&&/^[1-9]x[1-9]$/.test(d.key)){
+   send('fact-'+d.key);
+   if(typeof d.kind==='string'&&Object.hasOwn(timesChoices(drill.fact),d.kind)){
+    send(d.kind);
+    if(d.result===true)send('try');
+   }
+ }
  function snapshot(){
-   return {chosen,pages:Object.fromEntries(pages.map(({result,...p},i)=>[sets[i].id,p]))};
+   const practice=drill?{key:drill.fact.join('x'),kind:drill.rule?.kind||null,result:drill.stage==='result'}:null;
+   return {chosen,drill:practice,pages:Object.fromEntries(pages.map(({result,...p},i)=>[sets[i].id,p]))};
  }
  return {send,read,snapshot};
 }

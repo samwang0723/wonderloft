@@ -1,4 +1,4 @@
-import {extraContent} from './topics.js';
+import {subject,family} from './subjects.js';
 import {createTeachInput} from './teach-input.js';
 import {skills,pupils} from './growth.js';
 import {lessons,sets} from './lesson-model.js';
@@ -47,9 +47,9 @@ function showResult(p){
 function content(p){
  const {stage,id,index,count,rule,result:r,card:[a,b]}=p;
  const out=(text,work,actions,prompt='',act='think')=>({text,work,actions,prompt,act});
- const resultButtons=()=>!r.ok?main('edit','再教一次'):index<2?edit()+main('next','換一題試試'):button('reset','重新教')+main('achievement','看成長紀錄');
+ const resultButtons=()=>p.practice?button('grid','乘法表')+(r.ok?main('another','再挑戰一題'):main('edit','再試一次')):!r.ok?main('edit','再教一次'):index<2?edit()+main('next','換一題試試'):button('reset','重新教')+main('achievement','看成長紀錄');
  if(p.chosen>=3){
-   const {art,line,buttons,prompt}=extraContent(p);
+   const {art,line,buttons,prompt}=subject(id).content(p);
    const actions=stage==='ask'?buttons.map(([k,t])=>button(k,t)).join(''):stage==='repeat'?edit()+main('try','照著做'):resultButtons();
    return out(line,art,actions,prompt,stage==='result'&&r.ok?'smile':'think');
  }
@@ -161,7 +161,9 @@ export function teaching(react,click,growth,openBook){
  function speak(){
    if(!voice)return;
    stopVoice();
-   const phrase=(blank?'':model.read().caption+' ')+message.textContent;
+   const p=model.read();
+   const task=family(p.id)==='chinese'?area.querySelector('svg[aria-label]')?.getAttribute('aria-label'):p.caption;
+   const phrase=(blank?'':task+' ')+(p.stage==='repeat'?p.review+' ':'')+message.textContent;
    spoken=new SpeechSynthesisUtterance(phrase);spoken.voice=voice;spoken.lang=voice.lang;
    spoken.rate=.86;spoken.pitch=1.1;window.speechSynthesis.speak(spoken);
  }
@@ -178,11 +180,11 @@ export function teaching(react,click,growth,openBook){
    $('#subjects').innerHTML='<button aria-pressed="true" data-do="book">'+(iconSet[p.id]||'')+topic.title+' ▾</button>'+
      (ask?'<button data-do="say">'+mic+'說說看</button>':canDraw?'<button data-do="tally">畫給我看</button>':'<button data-do="book">選課</button>');
    $('#boardTitle').textContent=p.caption;
-   $('#progressStars').innerHTML=p.recall?'<b>回想題</b>':[0,1,2].map(i=>`<span class="${i<p.passed?'earned':i===p.index?'current':''}">${star}</span>`).join('')+`<b>${p.index+1} / 3</b>`;
-   $('#progressStars').setAttribute('aria-label',p.recall?'回想題':'第 '+(p.index+1)+' 題，共 3 題，已教完 '+p.passed+' 題');
+   $('#progressStars').innerHTML=p.practice?'<b>'+growth.s.facts.length+' / 81</b>':p.recall?'<b>回想題</b>':[0,1,2].map(i=>`<span class="${i<p.passed?'earned':i===p.index?'current':''}">${star}</span>`).join('')+`<b>${p.index+1} / 3</b>`;
+   $('#progressStars').setAttribute('aria-label',p.practice?'乘法練習，已完成 '+growth.s.facts.length+' 題':p.recall?'回想題':'第 '+(p.index+1)+' 題，共 3 題，已教完 '+p.passed+' 題');
    if(p.stage==='ask'&&p.recall)c.text='老師，過了一週，這題可以再教我一次嗎？';
    if(p.stage==='result'&&p.result.ok){
-     c.prompt=(p.recall?'我又想起來了！':p.index===2?'我學會了'+skills[p.id][2]+'！':p.index===1?'換一題，我也會了！':'我學到'+skills[p.id][2]+'的方法了！')+
+     c.prompt=p.practice?(p.card.join(' × ')+' = '+p.result.actual+'　答對了！'):(p.recall?'我又想起來了！':p.index===2?'我學會了'+skills[p.id][2]+'！':p.index===1?'換一題，我也會了！':'我學到'+skills[p.id][2]+'的方法了！')+
        (award?.delta?'　＋'+award.delta+' 點':'');
    }
    area.className=p.id+' '+p.stage;
@@ -195,15 +197,26 @@ export function teaching(react,click,growth,openBook){
    say(c.text,act&&c.act);
    if(p.stage==='result'){
      timer=setTimeout(()=>{
-       const line=p.result.ok?p.index>=2?'老師，謝謝你！一起去守則本看看吧。':p.index===1?pupils[growth.s.who][2]:'我記下來了！換一題，我再試一次。':
-         p.rule.kind==='compare'?'我把兩塊疊起來看，好像是另一塊比較大。':'兩邊不一樣耶。老師，要改哪一步？';
+       const line=p.practice?(p.result.ok?'我數過了，和你算的一樣！':'我和你數到的不一樣。再試一次吧。'):
+         p.result.ok?p.index>=2?'老師，謝謝你！一起去守則本看看吧。':p.index===1?pupils[growth.s.who][2]:'我記下來了！換一題，我再試一次。':
+         family(p.id)==='chinese'?'老師，這樣讀起來對嗎？要改哪一步？':p.rule.kind==='compare'?'我把兩塊疊起來看，好像是另一塊比較大。':'兩邊不一樣耶。老師，要改哪一步？';
        say(line,p.result.ok?(p.index>=2?'jump':'smile'):'think');
      },5000);
    }
  }
  function command(key){
    click();const prev=model.read();
-   if(key==='achievement'||key==='book'){openBook(key==='achievement'?prev.id:null);return}
+   if(['grid','achievement','book'].includes(key)){
+     openBook(key==='achievement'?prev.id:null,prev.id,prev.practice);return;
+   }
+   if(key==='another'&&prev.practice){
+     // Prefer a new fact in this row, then move on to other unfinished rows.
+     const numbers=Array.from({length:81},(_,i)=>(1+Math.floor(i/9))+'x'+(1+i%9));
+     const current=numbers.indexOf(prev.card.join('x'));
+     const choices=numbers.slice(current+1).concat(numbers.slice(0,current));
+     const next=choices.find(k=>!growth.s.facts.includes(k))||choices[0];
+     key='fact-'+next;
+   }
    if(key==='tally'){sketch(true);return}
    if(key==='undo-tally'){tally.undo();return}
    if(key==='cancel-tally'){sketch(false);draw();return}
@@ -241,7 +254,7 @@ export function teaching(react,click,growth,openBook){
  return {
    select(id,mode){
      const i=sets.findIndex(x=>x.id===id);if(i<0)return;
-     const p=model.send('topic-'+i);
+     const p=model.send(/^fact-[1-9]x[1-9]$/.test(mode)?mode:'topic-'+i);
      if(mode==='recall'&&!p.recall)model.send('recall');
      else if(mode==='reset')model.send('reset');
      growth.record(model.read(),model.snapshot());doodles.clear();

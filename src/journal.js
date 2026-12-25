@@ -1,3 +1,5 @@
+import {family,subjects} from './subjects.js';
+import {timesGrid} from './times.js';
 import {course,pupils,goods,skills} from './growth.js';
 import {pictures} from './goods.js';
 import {sets} from './lesson-model.js';
@@ -12,11 +14,13 @@ const btn=(act,text,style='',off=false)=>`<button data-j="${act}" class="${style
 const check=(on,label)=>`<i class="switch ${on?'on':''}"></i>${label}`;
 function journalUI(g,dress,teach,perform,click){
  const el=document.querySelector('#journal'),s=g.s;
+ let section='math',grid=false;
  let tab=0,peek='',focus='',confirm=false,message='';
  const learned=()=>course.filter(k=>s.log[k].done===3);
  const next=id=>g.due(id)?'回想':s.log[id].done===3?'再練習':s.log[id].done||s.log[id].seen?'繼續教':'開始教';
  function book(){
-   const id=g.recommend(),h=s.log[focus];
+   const filtered=course.filter(k=>family(k)===section),h=s.log[focus];
+   const id=g.recommend(filtered);
    if(h){
     const info=skills[focus],due=g.due(focus),prior=info[5];
     return `<div class="story"><div>${btn('back','‹ 所有主題','back')}<h2>${card(focus).title}</h2></div>
@@ -28,15 +32,20 @@ function journalUI(g,dress,teach,perform,click){
      ${btn('start-'+focus,next(focus)+'　›','solid')}
      ${h.done&&!due?`<h3>離開螢幕試試看</h3><p>${info[4]}</p>`:''}</div>`;
    }
-   return (id?`<div class="suggest"><div><small>${g.due(id)?'一週後，還記得嗎？':'我想先學這個'}</small><h2>${card(id).title}</h2></div>${btn('start-'+id,next(id)+'　›','sun')}</div>`:
-     '<div class="suggest"><h2>謝謝老師，九個主題都學會了！</h2></div>')+
-     `<h3>我的守則 <small>　學會 ${learned().length} / ${course.length}</small></h3>
-     <div class="all-lessons">${course.map((k,i)=>{
+   const nav='<div class="subject-list" role="group" aria-label="選科目">'+Object.entries(subjects).map(([k,v])=>
+      `<button data-j="course-${k}" aria-pressed="${k===section}">${v.label}</button>`).join('')+'</div>';
+   const practice=section==='times'?btn('grid',grid?'回到乘法課程':'練習乘法表　'+s.facts.length+' / 81','practice-tab'):'';
+   if(grid&&section==='times')return nav+practice+timesGrid(s.facts);
+   const stamps={place:'10',add:'＋',money:'$',candy:'×',pie:'½',fraction:'¼',equiv:'＝',unlike:'⅓',ratio:'∶',phonics:'ㄅ',radical:'木',measure:'本',antonym:'反',punctuation:'？',reading:'因'};
+   return nav+practice+(id?`<div class="suggest"><div><small>${g.due(id)?'一週後，還記得嗎？':family(id)!==section?'先學會這個，再來學乘法':'我想先學這個'}</small><h2>${card(id).title}</h2></div>${btn('start-'+id,next(id),'sun')}</div>`:
+     '<div class="suggest"><h2>老師，這一科的課程都教會我了！</h2></div>')+
+     `<h3>我的守則 <small>　學會 ${filtered.filter(k=>s.log[k].done===3).length} / ${filtered.length}</small></h3>
+     <div class="all-lessons ${section}">${filtered.map(k=>{
        const a=s.log[k];
-       const subtitle=({equiv:'把一份再平分',fraction:'合起來有幾份',unlike:'先讓每份一樣大',place:'十位與個位'})[k]||skills[k][2];
+       const subtitle=section==='times'?'每排 '+k.slice(5)+' 顆星':({equiv:'把一份再平分',fraction:'合起來有幾份',unlike:'先讓每份一樣大'})[k]||skills[k][2];
        const state=g.due(k)?'可以回想':a.practice?'再試一次':a.review?'回想完成':a.done===3?'學會了':a.done?'練習中':subtitle;
-       return `<button data-j="detail-${k}"><i class="sticker ${k}">${['10','＋','$','×','½','¼','＝','⅓','∶'][i]}</i><div>${card(k).title}<small>${state}</small></div>
-       <span class="jstars" aria-label="完成 ${a.done} 題">${[0,1,2].map(n=>`<i class="${n<a.done?'lit':''}">${star}</i>`).join('')}</span><b>›</b></button>`;
+       return `<button data-j="detail-${k}"><i class="sticker ${k}">${stamps[k]||k.slice(5)+'×'}</i><div>${card(k).title}<small>${state}</small></div>
+       <span class="jstars" aria-label="完成 ${a.done} 題">${[0,1,2].map(n=>`<i class="${n<a.done?'lit':''}">${star}</i>`).join('')}</span></button>`;
      }).join('')}</div><p>教會一個方法，再讓我自己試兩題，就能收集三顆星。</p>`;
  }
  function closet(){
@@ -72,7 +81,7 @@ function journalUI(g,dress,teach,perform,click){
   const task=incomplete[0]||g.recommend()||'money';
   return `<h2>這七天的學習</h2><p>練習了 ${days} 天，共試了 ${tries} 次。完成 ${week.reduce((n,a)=>n+a.new,0)} 張新題卡。</p>
    <div class="week">${week.map(a=>`<div><b>${a.tries}</b><i style="height:${2+36*a.tries/max}px"></i>${a.date.slice(5).replace('-','/')}</div>`).join('')}</div>
-   <div class="summary"><p>學會了　${names(learned())}</p><p>練習中　${names(incomplete)}</p><p>可回想　${names(due)}</p></div>
+   <div class="summary"><p>乘法表　${s.facts.length} / 81</p><p>學會了　${names(learned())}</p><p>練習中　${names(incomplete)}</p><p>可回想　${names(due)}</p></div>
    <p class="note">${skills[task][4]}</p>
    <h3>孩子的年級</h3><div class="grades">${[1,2,3,4,5,6].map(n=>btn('grade-'+n,grade(n)[0],s.grade===n?'picked':'')).join('')}</div>
    ${btn('auto',check(s.auto,'跟著學年長大'),'toggle')}
@@ -104,6 +113,9 @@ function journalUI(g,dress,teach,perform,click){
   click();message='';
   let reset=false,act;
   if(key==='nav'){clear();tab=+id;if(tab===2)peek=s.candidates.at(-1)||'';reset=true}
+  else if(key==='course'&&Object.hasOwn(subjects,id)){section=id;grid=false;reset=true}
+  else if(key==='grid'){grid=!grid;reset=true}
+  else if(key==='fact'&&/^[1-9]x[1-9]$/.test(id)){return teach('times'+id[0],'fact-'+id)}
   else if(key==='detail'){focus=id;reset=true}
   else if(key==='back'){focus='';reset=true}
   else if(key==='hint')g.hint(focus);
@@ -125,7 +137,7 @@ function journalUI(g,dress,teach,perform,click){
   else if(key==='auto'||key==='rewards')g.change(key,!s[key]);
   render(reset);if(act)perform(act);
  };
- return {toBook(id){tab=0;clear();focus=id||''},enter(){if(tab===2)peek=s.candidates.at(-1)||'';render(true)},exit(){clear();el.replaceChildren()}};
+ return {toBook(id,origin,practice){tab=0;clear();section=family(origin);grid=!!practice;focus=id||''},enter(){if(tab===2)peek=s.candidates.at(-1)||'';render(true)},exit(){clear();el.replaceChildren()}};
 }
 
 export {journalUI,journalIcon};

@@ -9,7 +9,9 @@ const atMidnight=date=>Date.parse(date+'T00:00:00+08:00');
 const byId=id=>'topic-'+sets.findIndex(t=>t.id===id);
 const method={
  money:'exchange five five give',candy:'groups more more more more give',pie:'equal',
- place:'tens',add:'carry',fraction:'same',equiv:'scale',unlike:'common',ratio:'multiply'
+ place:'tens',add:'carry',fraction:'same',equiv:'scale',unlike:'common',ratio:'multiply',
+ phonics:'initial',radical:'component',measure:'shape',antonym:'opposite',punctuation:'intent',reading:'cause',
+ ...Object.fromEntries(Array.from({length:9},(_,i)=>['times'+(i+1),'rows']))
 };
 
 // Exercise real board snapshots through a string-only storage boundary.
@@ -128,7 +130,8 @@ test('two free distinct draws, one choice, paid redraw, wardrobe and insufficien
  assert(a&&b&&a!==b);assert(!s.g.choose('invalid'));assert(s.g.choose(b));
  s.resume();assert.equal(s.g.s.who,b);assert(!s.g.choose(a));
  assert(!s.g.draw());assert(!s.g.toggle('shoe'));assert(!s.g.toggle('unknown'));
- for(const id of course)s.complete(id);
+ // Nine topics give exactly 63 points, 12 short of all three items and a redraw.
+ for(const id of course.slice(0,9))s.complete(id);
  let balance=s.g.s.points;
  assert(s.g.draw());s.resume();assert.notEqual(s.g.s.who,b);
  assert.equal(s.g.s.points,balance-=20);

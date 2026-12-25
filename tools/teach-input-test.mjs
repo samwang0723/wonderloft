@@ -44,7 +44,7 @@ for(const [i,topic] of sets.entries()){
   assert.deepEqual(actions,[kind],text);model.send(actions[0]);
   assert.equal(model.read().stage,'repeat');assert.equal(model.read().result,null);
   model.send('try');
-  assert.equal(model.read().result.ok,['tens','carry','same','scale','common','multiply'].includes(kind),text);
+  assert.equal(model.read().result.ok,['tens','carry','same','scale','common','multiply','initial','component','shape','opposite','intent','cause','rows'].includes(kind),text);
  }
 }
 for(const [id,text,ok] of [['money','十元換成十個一元',true],['money','跟十位借一',false],['candy','每排放四顆',true],['candy','每排放兩顆',false],['pie','切成四塊',false],['pie','平分',true]]){

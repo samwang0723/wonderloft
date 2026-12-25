@@ -1,3 +1,4 @@
+import {addedSkills} from './subjects.js';
 export const pupils={
  qing:['小晴','愛問為什麼','我想知道這樣做的原因！','#3c7ab7'],
  zhe:['阿哲','做事很仔細','讓我再檢查一次。','#237f7e'],
@@ -14,7 +15,7 @@ export const skills={
  fraction:[3,1,'同分母加法','每份一樣大，分母不變，份數相加。','把一張紙折成四格，塗一格再塗兩格，看看一共幾格。','pie'],
  equiv:[4,1,'等值分數','分子分母同乘一個非零的數，大小不變。','把半張紙再分成兩份，和整張紙的四分之二疊起來比。','fraction'],
  unlike:[5,1,'異分母加法','先通分，讓每份一樣大，再相加。','拿兩條一樣長的紙條，一條折成二等份，一條折成三等份，再試著都折成六等份。','equiv'],
- ratio:[6,1,'等比放大','果汁和水都乘同一個倍數，濃度才一樣。','用同一支湯匙調一杯糖水，再調兩倍的量。怎麼讓兩杯一樣甜？','candy']
+ ratio:[6,1,'等比放大','果汁和水都乘同一個倍數，濃度才一樣。','用同一支湯匙調一杯糖水，再調兩倍的量。怎麼讓兩杯一樣甜？','candy'],...addedSkills
 };
 export const course=Object.keys(skills);
 const KEY='wonderloft.study.1',DAY=86400000;
@@ -34,7 +35,8 @@ export function createGrowth(storage,clock=Date.now,random=Math.random){
    const h=x.log?.[id]||{};
    log[id]={done:integer(h.done,3),first:integer(h.first,9e15),review:!!h.review,practice:!!h.practice,seen:!!h.seen,help:!!h.help};
  }
- const s={grade:integer(x.grade,6)||2,auto:x.auto!==false,points:integer(x.points),rewards:x.rewards!==false,
+ const facts=Array.isArray(x.facts)?[...new Set(x.facts.filter(k=>typeof k==='string'&&/^[1-9]x[1-9]$/.test(k)))]:[];
+ const s={facts,grade:integer(x.grade,6)||2,auto:x.auto!==false,points:integer(x.points),rewards:x.rewards!==false,
   year:integer(x.year,9999)||semester(clock()).year,who:valid(x.who)?x.who:'qing',
   candidates:[...new Set((Array.isArray(x.candidates)?x.candidates:[]).filter(valid))].slice(0,2),picked:!!x.picked,
   shelf:Array.isArray(x.shelf)?x.shelf.filter(g=>integer(g,5)).slice(-5):[],log,owned:{},wear:{},days:{},board:x.board};
@@ -68,13 +70,13 @@ export function createGrowth(storage,clock=Date.now,random=Math.random){
    const h=log[id];
    return h.done===3&&!h.review&&clock()-h.first>=7*DAY;
  }
- function recommend(){
-   const dueNow=course.find(due);
+ function recommend(pool=course){
+   const dueNow=pool.find(due);
    if(dueNow)return dueNow;
    const term=semester(clock()).term;
-   const current=course.filter(id=>skills[id][0]===s.grade&&skills[id][1]===term);
-   const same=course.filter(id=>skills[id][0]===s.grade);
-   let id=[...current,...same,...course.filter(id=>skills[id][0]>s.grade),...course].find(id=>log[id].done<3);
+   const current=pool.filter(id=>skills[id][0]===s.grade&&skills[id][1]===term);
+   const same=pool.filter(id=>skills[id][0]===s.grade);
+   let id=[...current,...same,...pool.filter(id=>skills[id][0]>s.grade),...pool].find(id=>log[id].done<3);
    while(id&&skills[id][5]&&log[skills[id][5]].done<3)id=skills[id][5];
    return id;
  }
@@ -83,6 +85,13 @@ export function createGrowth(storage,clock=Date.now,random=Math.random){
    sync();s.board=snapshot;
    const h=log[p.id];
    let delta=0,learned=false;
+   if(p.practice){
+    if(attempt&&p.stage==='result'){
+     const a=today(),k=p.card.join('x');a.tries++;
+     if(p.result.ok&&!s.facts.includes(k)){s.facts.push(k);a.new++;learned=true}
+    }
+    save();return {delta,learned};
+   }
    if(attempt&&p.stage==='result'){
     const a=today();a.tries++;h.seen=true;h.practice=!p.result.ok;
     if(p.result.ok){

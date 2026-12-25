@@ -2,11 +2,23 @@
 
 The browser loads the supplied room and character GLBs with Three.js. The static host serves the built page from `dist`. All runtime resources, including Three.js and the Traditional Chinese font subset, are local. There is no server-side rendering or telemetry.
 
+## Start here
+
+Open 成長 → 守則本 and select 數學, 九九乘法 or 國語文. Choose a method and verify it with the pupil. The multiplication table includes a separate 81-cell drill that remembers progress without spending points or clearing a lesson. The language cards use Traditional Chinese, with beginning sounds, radicals, measure words, antonyms, punctuation and cause-and-effect reading.
+
+This repository includes the complete downloadable 3D assets required for the room. No learner records, photos, user credentials or server secrets are included. Saved progress belongs to the current site origin and browser.
+
 ## Development
 
 Use Node 22 or newer and run `npm ci`, `npm test` and `npm run build`. Serve `dist` with an HTTP static server. The HTML, styles, SVG and losslessly packed room parts live in `dist`. Edit the JavaScript modules in `src` and rebuild the bundle.
 
 Each original asset is fully represented in the checked-in chunks. When re-packing this same source file, use `node tools/pack.mjs /path/to/room.glb`. The packer preserves exact floating point data, face winding, index order and encoded images. The loader reconstructs 99,205,888 bytes and checks the original digest on secure origins. The train separates 6,003 triangles from the single indexed mesh during loading. Together the room and moving cars still have 2,054,742 source triangles. Extra trim, rails, lights and a new rug surface are separate from that count. Repack the matching character with `node tools/pack.mjs /path/to/character.glb boy`. Its original 52,858,632 bytes include 684,232 triangles. The combined source triangle count is 2,738,974.
+
+## GitHub Pages
+
+Pages serves the root of the `gh-pages` branch. The source and built bundle are versioned together on `main`. Paths in the bundle use the project directory, including the 32 original asset parts. The empty `.nojekyll` file keeps static names intact.
+
+After making a change, run `npm test` and `npm run build`, commit the updated source and build output, and push `main`. Run `npm run pages` to publish the committed `dist` tree. The script checks for uncommitted changes and keeps Pages history without force-pushing. It requires a configured Git remote named `origin` and write access to that repository.
 
 ## Runtime
 
@@ -15,7 +27,7 @@ Each original asset is fully represented in the checked-in chunks. When re-packi
 - Room units follow the uploaded GLB. Y is up, the wood floor is near -0.3355 and the rug top is at -0.3277. The cutaway faces positive X and Z. The camera is constrained to the open sides.
 - At the default second-grade height, the 1.20 m scan is rooted at (-0.12, -0.3275, -0.08) on the rug with uniform scale 0.267. The supplied mesh contains no authored animations. `actor.js` and `arms.js` build 40 bones in the native bind coordinates, assign two weights per vertex and calculate joint rotations in real time. Vertex shader skinning and the fallback share the skeleton. A position morph changes the cheeks and lips. Both renderers use the bind-space eyelid profile. The collar repair follows the original folded neckband across UV seams on the full-size color map.
 - The room opens in free play. Buddy switches to a close orthographic view. Touch devices and small viewports render the room and child together. In larger non-touch close-ups, WebGL caches room color and depth and composes the animated character over them. Room uses the wide cutaway camera. Both views use the same lights and character. The fallback recomputes affected pixels while a gesture is playing and pauses idle breathing. Reduced-motion mode holds a single pose for each action. Stand clears the pose.
-- The owner-only build processes the teaching rules locally. No portrait photo is shipped.
+- The app processes the teaching rules locally. No portrait photo is shipped.
 
 ## Rendering recovery
 
@@ -38,9 +50,12 @@ The activity button shows the current phase and allows pause, resume, or a next 
 
 Select the window-side easel or 黑板 to pause the playroom and teach the boy. Select Room to resume free play. The Three.js easel is in `src/little-board.js`. In the close view, the boy stays in the 3D scene and an HTML, SVG and canvas surface adapts to the screen.
 
-- `src/lesson-model.js` and `src/topics.js` implement nine topics. Each has an initial task, two related tasks, and a separate recall task. The pupil repeats an explicit method, acts on confirmation, and compares the result with independent quantities. A compatible rule carries over to the next card.
+- `src/lesson-model.js` and `src/topics.js` work with the subject modules to implement 24 topics. Each has an initial task, two related tasks, and a separate recall task. The pupil repeats an explicit method, acts on confirmation, and compares the result with independent quantities. A compatible rule carries over to the next card.
 - `src/teach-input.js` converts supported Traditional Chinese instructions into the same limited set of actions as the board buttons. Read-aloud requires a locally installed Mandarin voice. Optional dictation requires a supported browser and explicit user action. The browser may send speech to its recognition service. The application stores neither recordings nor transcripts. Recognition time is limited to 900 seconds per Taipei calendar day.
 - `src/chalk.js` supplies freehand chalk, erasing, undo, a blank canvas and a separate counting area. In the latter, each completed stroke counts as one candy or coin. Only the confirmed count enters the teaching model. No general image recognition or remote tutoring is used.
+
+- `src/subjects.js` registers subject-specific engines, diagrams, input and skill descriptions. `src/times.js` provides nine multiplication topics and the 9 × 9 practice table. `src/chinese.js` provides six language topics. The board and journal share a version-compatible storage format.
+- To rebuild the Traditional Chinese font after changing prompts, use FontTools with Noto Sans CJK Bold TTC, face index 3. Include all characters from the source modules and `dist/index.html` in the subset. The resulting `dist/board-tc.woff` is tracked.
 
 ## Growth
 
@@ -51,4 +66,4 @@ Select the window-side easel or 黑板 to pause the playroom and teach the boy. 
 
 ## Regression checks
 
-`npm test` reconstructs both assets, tests the light and weather combinations and the moving train, checks all skin weights, and compares sampled software vertices against Three.js skinning across seven poses. It also checks ground contact, jump apex, gesture completion, reduced motion, 1,440 frames of free play, queued tasks, and pause behavior. Further suites check the 27 lesson cards, 9 recall cards, 45 coin exchanges, resume behavior, term transitions, points, wardrobe, speech lifecycle with a mock recognizer, material recovery and the easel. The on-screen guide reports the active renderer and original face counts. The browser checks source counts, texture sizes and transform health on load and every 15 seconds while visible.
+`npm test` reconstructs both assets, tests the light and weather combinations and the moving train, checks all skin weights, and compares sampled software vertices against Three.js skinning across seven poses. It also checks ground contact, jump apex, gesture completion, reduced motion, 1,440 frames of free play, queued tasks, and pause behavior. Further suites check the 72 lesson cards, 24 recall cards, 81 multiplication practice cells, 45 coin exchanges, resume behavior, term transitions, points, wardrobe, speech lifecycle with a mock recognizer, material recovery and the easel. The on-screen guide reports the active renderer and original face counts. The browser checks source counts, texture sizes and transform health on load and every 15 seconds while visible.

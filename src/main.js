@@ -330,8 +330,8 @@ async function start(){
  rig=interior(room,scene);rig.sync(state);
  blackboard=littleBoard(scene);
  const point=spots.find(s=>s.key==='board');point.pt.fromArray(blackboard.spot);point.radius=blackboard.radius;
- lesson=teaching(action=>perform(action,true),()=>audio.click(),growth,id=>{
-   journal.toBook(id);setView('journal');
+ lesson=teaching(action=>perform(action,true),()=>audio.click(),growth,(id,origin,grid)=>{
+   journal.toBook(id,origin,grid);setView('journal');
  });
  journal=journalUI(growth,dress,(id,mode)=>{
    lesson.select(id,mode);setView('board');

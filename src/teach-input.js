@@ -1,3 +1,4 @@
+import {subject} from './subjects.js';
 // The pupil only learns the same explicit operations available on the board.
 // Never echo user text as HTML, auto-confirm a rule, or store a transcript.
 const hints={
@@ -11,7 +12,9 @@ const hints={
  unlike:'分母不同，我要先做什麼？',
  ratio:'兩邊的數各要怎麼變？'
 };
-function hint({id,card}){
+function hint({id,card,practice}){
+ if(practice)return '數數星星，說出你要選的數字。';
+ if(subject(id).hints)return subject(id).hints[id];
  return id==='pie'&&card.length>1?'誰拿得比較多？說說是幾個人分的。':hints[id]||'我的手要先做什麼？';
 }
 function normalize(text){
@@ -141,6 +144,11 @@ export function interpretTeaching(page,text){
  if(/傷心|難過|想哭|害怕|被欺負/.test(t))return ask('可以先休息一下，跟身邊信任的大人說說。');
  if(/答案|告訴我|幫我算|怎麼算|有幾|多少|怎麼做|不知道|不要|不能|不可以|不是|不用|不需|不想|不進|不換|別用|或者|還是|嗎|[?？]/.test(t))
    return ask('老師，我想先聽你的做法。'+hint(page));
+ const parse=subject(page.id).input;
+ if(parse){
+   const key=parse(page,t);
+   return key?steps(key):ask('我還沒聽懂。'+hint(page));
+ }
  const rule=page.id==='money'?change(t,page.card):page.id==='candy'?candy(t,page.card):
    page.id==='pie'?splitPie(t,page.card):mathRule(t,page);
  return rule||ask('這一步我還不懂。'+hint(page));
