@@ -16,17 +16,20 @@ Each original asset is fully represented in the checked-in chunks. When re-packi
 
 ## Room material review
 
-Run `npm run review` to capture the room without the child at 18 fixed camera positions. This command uses the real assets, procedural surfaces, lighting, weather, and software rasterizer. It writes PNGs, a labeled contact sheet and a numeric report to the ignored `review/` directory. Inspect seams, intersections and fabric scale in the close-ups. Also inspect the WebGL path for normal maps, specular highlights, shadows and shader errors.
+Run `npm run review` to capture the room without the child at 23 fixed camera positions. This command uses the real assets, procedural surfaces, lighting, weather, and software rasterizer. It writes PNGs, a labeled contact sheet and a numeric report to the ignored `review/` directory. Inspect seams, intersections and fabric scale in the close-ups. Also inspect the WebGL path for normal maps, specular highlights, shadows and shader errors.
 
 ```sh
 npm run review -- review/round1 all Day-Clear,Night-Clear
 npm run review -- review/round2 window,bed,desk,table,railway Sunset-Clear,Day-Rain,Night-Snow
+npm run review -- review/joinery stairs,landing,gallery,beams,plaster,slide Day-Clear,Sunset-Cloudy,Night-Rain
 WIDTH=1000 npm run review -- review/switches desk Night-Clear-on,Night-Clear-off
 ```
 
 The command returns a nonzero exit code for broken original geometry, missing finish maps, black frames, empty views, excessive clipping or flat output. These checks flag rendering failures. Individual material errors still need a visual comparison with the same camera and light settings. The review files stay outside the deployed bundle.
 
 The floor uses an in-memory 2048 × 2048 oak field. Surface masks and generated fabric details use room coordinates. Fitted cushions, toys, joinery, the climbing panel and desk pieces retain the original faces underneath. The static additions share the room's ambient occlusion and window projection. Small parts of the original pillow and toy cores are inset under the new covers. The source GLBs and baked maps remain unchanged.
+
+The staircase, loft frame and wall finishes are separate Three.js meshes. Their construction dimensions are in thousandths of a scene unit. The wall art is drawn into seeded textures during loading, while the frames, model plane and corner moulding are solid geometry. The slide uses a common height function for the seat animation and the centreline of the moulded shell. Changes to a tread or the slide should also pass the contact checks in the scene test.
 
 ## GitHub Pages
 

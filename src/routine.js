@@ -1,3 +1,4 @@
+import {slideHeight as top} from './chute.js';
 import {MathUtils} from 'three';
 import {toys} from './toys.js';
 
@@ -38,14 +39,6 @@ function path(from,to){
 }
 export const activityNames={walk:'Explore',play:'Play ball',read:'Read',rest:'Lie down',slide:'Slide',home:'Back to rug'};
 const levels=[[-.495,Y],[-.563,-.265],[-.624,-.199],[-.687,-.1285],[-.777,-.0605]];
-const chute=[[-.774,-.034],[-.746,-.038],[-.726,-.046],[-.686,-.080],[-.646,-.113],[-.606,-.145],[-.566,-.177],[-.526,-.209],[-.486,-.239],[-.446,-.269],[-.406,-.299],[-.386,-.309],[-.366,-.315],[-.35,-.329],[-.31,-.333],[-.237,-.3275]];
-function top(x){
- for(let i=1;i<chute.length;i++){
-   const [x1,y1]=chute[i],[x0,y0]=chute[i-1];
-   if(x<=x1)return lerp(y0,y1,(x-x0)/(x1-x0));
- }
- return -.3275;
-}
 export function routine(actor,anchor,env){
  const syncToys=toys(actor,anchor);
  const commands=[];

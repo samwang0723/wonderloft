@@ -1,3 +1,7 @@
+import {chute} from './chute.js';
+import {walls} from './walls.js';
+import {staircase} from './staircase.js';
+import {loftBeams} from './loft-beams.js';
 import {climbing} from './climbing.js';
 import {nursery} from './nursery.js';
 import {bunk,fitCovers} from './bunk.js';
@@ -85,6 +89,10 @@ export function interior(room,scene){
  const props=new T.Group();scene.add(props);
  playmat(props);
  bunk(props);
+ walls(props);
+ staircase(props,room);
+ chute(props,room);
+ loftBeams(props,room);
  climbing(props);
  nursery(props,room);
  installFinishes(mat,geo);
@@ -101,17 +109,10 @@ export function interior(room,scene){
  // Flush joinery around the scanned cut edges.
  box(.004,-.391,.007,1.927,.079,1.756,0xfff3e7,.019);
  box(.004,-.416,.007,1.891,.055,1.72,0xc99260,.015);
- box(-.901,.387,.006,.095,.021,1.743,0xfff9f1,.006);
- box(.005,.387,-.817,1.916,.021,.093,0xfff9f1,.006);
  box(-.899,-.002,.862,.095,.786,.026,0xfff8f0,.009);
  box(.944,-.002,-.818,.028,.786,.094,0xfff8f0,.009);
  box(.028,-.353,.862,1.863,.055,.026,0xfff6e8,.005);
  box(.948,-.353,.020,.023,.055,1.704,0xfff6e8,.005);
- box(-.778,-.055,-.168,.116,.026,.07,0xc3905c,.005);
- box(-.623,-.017,-.169,.227,.011,.025,0xb18358,.004);
- box(-.526,-.019,-.170,.037,.018,.035,0xc18d59,.005);
- box(-.684,-.018,-.342,.335,.019,.026,0xac8058,.004);
- box(-.526,-.167,-.342,.021,.329,.021,0xad835c,.004);
  const carpet=mesh(new T.CircleGeometry(.263,160),new T.MeshStandardMaterial({map:rug(),roughness:.98}),-.092,-.3277,-.193);
  carpet.rotation.x=-PI/2;
  const monitor=mesh(new T.PlaneGeometry(.088,.048),new T.MeshBasicMaterial({map:screenArt()}),.2105,-.1204,-.7441);monitor.rotation.x=-.291;
@@ -142,6 +143,8 @@ export function interior(room,scene){
  }
  point(0xffc169,[.147,-.063,-.704],.52,.054,'lamp');
  point(0xffbb67,[-.652,.178,-.436],.62,.084,'bed');
+ // Warm spill from the gable lights reaches the landing, fading down the treads.
+ point(0xffc786,[-.649,.135,-.263],.515,.017,'bed');
  point(0xffb862,[-.585,-.087,-.43],.48,.041,'bed');
  point(0xffbe6a,[.657,-.202,.277],.59,.097,'tent');
  point(0xffc783,[.635,-.209,.417],.41,.024,'tent');

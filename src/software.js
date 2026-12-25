@@ -32,12 +32,20 @@ function channel(bytes,j,bx,by,dx,dy){
 const convert=x=>clamped[Math.max(0,Math.min(4095,x*1024|0))];
 // One orthographic key-light depth pass shared by all subsequent camera angles.
 function depthMap(scene,sun){
- const size=1536,cam=new T.OrthographicCamera(-1.52,1.52,1.52,-1.52,2,9);
+ const size=2048,cam=new T.OrthographicCamera(-1.52,1.52,1.52,-1.52,2,9);
  cam.position.copy(sun.position);cam.lookAt(0,0,0);cam.updateMatrixWorld();
  const vp=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
  const depth=new Float32Array(size*size);depth.fill(Infinity);
  const mesh=scene.getObjectByName('Wonderland loft');
  raster(mesh.geometry,vp,size,size,{depth},2);
+ // Include the fitted static trim and reliefs. The scan alone lacks their
+ // silhouettes, so the new frames and rails would float above the wall.
+ const lightSpace=new T.Matrix4();
+ scene.traverseVisible(obj=>{
+  if(!obj.isMesh||obj===mesh||!obj.castShadow||!obj.geometry.attributes.ao||obj.userData.actor)return;
+  if(obj.geometry.attributes.position===mesh.geometry.attributes.position)return;
+  raster(obj.geometry,lightSpace.multiplyMatrices(vp,obj.matrixWorld),size,size,{depth},T.DoubleSide);
+ });
  const texMatrix=new T.Matrix4().makeScale(size/2,-size/2,1).setPosition(size/2,size/2,0).multiply(vp);
  return {depth,size,m:texMatrix.elements};
 }

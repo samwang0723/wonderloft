@@ -28,6 +28,11 @@ const scene=new T.Scene(),rig=interior(room,scene);littleBoard(scene);
 const [dir='review',names='all',lighting='Day-Clear']=process.argv.slice(2);
 mkdirSync(dir,{recursive:true});
 const views={
+ stairs:[-.663,-.132,-.085,.86,.32,.704],
+ landing:[-.74,-.04,-.175,.85,1.1,.512],
+ gallery:[-.815,.14,-.166,1.39,.12,.596],
+ beams:[-.587,.24,-.443,.92,.33,1.04],
+ plaster:[-.39,.09,-.423,1.05,.32,1.38],
  room:[0,-.03,0,.68,.49,2.9],
  floor:[.04,-.32,.08,.55,1.37,1.67],
  loft:[-.559,.06,-.485,.93,.37,.97],

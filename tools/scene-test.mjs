@@ -8,6 +8,7 @@ import {unpack} from '../src/unpack.js';
 import {checkRoom} from '../src/health.js';
 import {littleBoard} from '../src/little-board.js';
 import {interior} from '../src/interior.js';
+import {slideHeight} from '../src/chute.js';
 import meta from '../src/assets.json' with {type:'json'};
 // Node-only structure and behavior regression tests. Browser QA covers paint.
 globalThis.self=globalThis;
@@ -50,6 +51,37 @@ console.log('Pass: fitted surfaces, combined room shader, map dimensions and occ
 const small=littleBoard(scene);
 assert.equal(small.group.parent,scene);
 scene.updateMatrixWorld(true);
+// Inspect the real faces, including every object merged into each finish.
+// An untransformed torus could leave the port open yet float over the rug.
+const stairs=scene.getObjectByName('Oak storage stairs'),loft=scene.getObjectByName('Oak loft frame');
+const plaster=scene.getObjectByName('Loft plaster and gallery'),chute=scene.getObjectByName('Moulded ivory slide');
+for(const detail of [stairs,loft,plaster,chute]){
+ assert(detail);
+ detail.traverse(o=>{
+  if(!o.isMesh)return;
+  assert(o.castShadow&&o.receiveShadow&&o.geometry.attributes.ao,o.name);
+  for(const attr of Object.values(o.geometry.attributes))assert(attr.array.every(Number.isFinite),o.name);
+ });
+}
+assert(new T.Box3().setFromObject(stairs).max.x<-.500,'Loose stair fitting');
+const floorRay=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0));
+for(const [x,y] of [[-.563,-.265],[-.624,-.199],[-.687,-.1285],[-.777,-.0605]]){
+ floorRay.ray.origin.set(x,.08,-.084);
+ const tread=floorRay.intersectObject(stairs,true)[0];
+ assert(tread&&Math.abs(tread.point.y-y)<.0001,'Tread height at '+x);
+}
+const port=new T.Raycaster(new T.Vector3(-.596,-.092,.2),new T.Vector3(0,0,-1));
+assert.equal(port.intersectObject(stairs,true).length,0,'Stair window obstructed');
+for(let j=0;j<=50;j++){
+ const x=-.765+j*.0084;
+ floorRay.ray.origin.set(x,0,-.248);
+ const centre=floorRay.intersectObject(chute)[0];
+ assert(centre&&Math.abs(centre.point.y-slideHeight(x))<.0001,'Slide surface at '+x);
+}
+const galleryRay=new T.Raycaster(new T.Vector3(-.72,.148,-.24),new T.Vector3(-1,0,0));
+assert.equal(galleryRay.intersectObject(plaster,true)[0]?.object.name,'Mountain mural');
+assert.equal(scene.getObjectByName('Turned birch rings').parent,loft);
+console.log('Pass: four tread contacts, open porthole, 51 slide samples, loft and gallery.');
 const bottom=new T.Box3().setFromObject(small.group).min.y;
 assert(Math.abs(bottom+.33553)<.005,'Easel must stand on the floor');
 assert(small.group.getObjectByName('Chalk illustration'));
