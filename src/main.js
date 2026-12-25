@@ -332,7 +332,7 @@ async function start(){
  const point=spots.find(s=>s.key==='board');point.pt.fromArray(blackboard.spot);point.radius=blackboard.radius;
  lesson=teaching(action=>perform(action,true),()=>audio.click(),growth,(id,origin,grid)=>{
    journal.toBook(id,origin,grid);setView('journal');
- });
+ },audio.duck);
  journal=journalUI(growth,dress,(id,mode)=>{
    lesson.select(id,mode);setView('board');
  },action=>perform(action,true),()=>audio.click());

@@ -155,7 +155,7 @@ export function interpretTeaching(page,text){
 }
 
 const micIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></svg>';
-export function createTeachInput({read,send,budget,charge}){
+export function createTeachInput({read,send,budget,charge,onListen}){
  const dialog=document.createElement('dialog');
  dialog.id='teach-input';dialog.lang='zh-Hant';dialog.setAttribute('aria-labelledby','say-title');
  dialog.innerHTML=`<form autocomplete="off">
@@ -189,7 +189,7 @@ export function createTeachInput({read,send,budget,charge}){
  }
  function finish(session,message,abort=true){
    if(!session||session!==active)return;
-   active=null;clearTimeout(session.timer);clearTimeout(session.stopTimer);
+   active=null;onListen?.(false);clearTimeout(session.timer);clearTimeout(session.stopTimer);
    if(abort)try{session.recognition.abort()}catch{}
    if(session.since!=null)charge(Math.min(session.limit,Math.max(1,Math.ceil((performance.now()-session.since)/1000))));
    if(message)status.textContent=message;
@@ -226,7 +226,7 @@ export function createTeachInput({read,send,budget,charge}){
      };
      recognition.onend=()=>finish(s,s.heard?'看看有沒有聽錯，再請我複誦。':'我沒聽清楚，可以打字告訴我。',false);
      recognition.onerror=()=>finish(s,'這次沒聽清楚。可以再試一次，或打字教我。');
-     recognition.start();
+     onListen?.(true);recognition.start();
    }catch{
      const msg='這台裝置暫時不能聽。可以打字教我。';
      if(active)finish(active,msg);else status.textContent=msg;

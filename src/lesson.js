@@ -1,3 +1,4 @@
+import {lessonReader,spokenLesson} from './reader.js';
 import {subject,family} from './subjects.js';
 import {createTeachInput} from './teach-input.js';
 import {skills,pupils} from './growth.js';
@@ -103,10 +104,11 @@ function chalkDust(canvas){
    g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+42,y-21,x+rand()*190,y-26+rand()*36);g.stroke();
  }
 }
-export function teaching(react,click,growth,openBook){
+export function teaching(react,click,growth,openBook,duck){
  const model=lessons(growth.s.board),room=$('#lesson'),area=$('#examples'),message=$('#pupilLine');
  const doodles=createChalk($('#writing')),free=createChalk($('#freeWriting'));
- let open=false,timer,blank=false,tool=null,voice=null,spoken=null;
+ let open=false,timer,blank=false,tool=null;
+ const reader=lessonReader($('#hear'),duck);
  const tallyBox=$('#tallies'),tally=createChalk($('#tallies canvas'));
  const graphics=()=>blank?free:doodles;
  function updateTally(){
@@ -121,7 +123,7 @@ export function teaching(react,click,growth,openBook){
    room.classList.toggle('counting',on);
    if(on){
      const money=model.read().stage==='build';
-     setTool(null);tally.clear();
+     reader.stop();setTool(null);tally.clear();
      $('#tallies b').textContent=money?'一枚十元換幾枚一元？':'一排要擺幾顆糖？';
      say(money?'一筆當一枚一元，畫給我看。':'一筆當一顆糖，畫出一排給我看。','idle');
      tally.setTool('yellow');tally.resize();
@@ -129,7 +131,7 @@ export function teaching(react,click,growth,openBook){
  }
  chalkDust($('#slateDust'));
  const all=q=>[...room.querySelectorAll(q)];
- const input=createTeachInput({read:model.read,send:command,budget:growth.remaining,charge:growth.charge});
+ const input=createTeachInput({read:model.read,send:command,budget:growth.remaining,charge:growth.charge,onListen:duck});
  const mic='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></svg>';
  const chalks=[['white','白粉筆'],['yellow','黃粉筆'],['pink','粉紅粉筆'],['erase','板擦'],['undo','復原'],['clear','擦乾淨']];
  $('#chalks').innerHTML=chalks.map(([key,name],i)=>`<button title="${name}" aria-label="${name}" data-chalk="${key}">${i<3?`<i class="${key}"></i>`:lineIcon(key)}</button>`).join('')+
@@ -150,31 +152,18 @@ export function teaching(react,click,growth,openBook){
    free.setTool(null);doodles.setTool(null);tool=next;
    graphics().setTool(tool==='erase'?'eraser':tool);syncChalk();
  }
- function stopVoice(){
-   if(spoken){window.speechSynthesis?.cancel();spoken=null}
- }
- function voiceChoice(){
-   const voices=window.speechSynthesis?.getVoices?.().filter(v=>v.localService&&/^zh[-_]/i.test(v.lang))||[];
-   voice=voices.find(v=>/TW|Hant/i.test(v.lang))||voices.find(v=>/CN|Hans/i.test(v.lang));
-   $('#hear').hidden=!voice;
- }
- function speak(){
-   if(!voice)return;
-   stopVoice();
+ $('#hear').innerHTML=lineIcon('sound');
+ $('#hear').onclick=()=>{
    const p=model.read();
-   const task=family(p.id)==='chinese'?area.querySelector('svg[aria-label]')?.getAttribute('aria-label'):p.caption;
-   const phrase=(blank?'':task+' ')+(p.stage==='repeat'?p.review+' ':'')+message.textContent;
-   spoken=new SpeechSynthesisUtterance(phrase);spoken.voice=voice;spoken.lang=voice.lang;
-   spoken.rate=.86;spoken.pitch=1.1;window.speechSynthesis.speak(spoken);
- }
- $('#hear').innerHTML=lineIcon('sound');$('#hear').onclick=speak;
- window.speechSynthesis?.addEventListener?.('voiceschanged',voiceChoice);
+   const task=family(p.id)==='chinese'?area.querySelector('svg[aria-label]')?.getAttribute('aria-label')||p.caption:p.caption;
+   reader.toggle(spokenLesson(blank?'':task,!blank&&p.stage==='repeat'?p.review:'',message.textContent));
+ };
  function say(text,act){
    message.textContent=text;
    if(open&&act)react(act);
  }
  function draw(act=true,award=null){
-   clearTimeout(timer);stopVoice();
+   clearTimeout(timer);reader.stop();
    const p=model.read(),c=content(p);
    const topic=sets[p.chosen],ask=p.stage==='ask',canDraw=['build','line'].includes(p.stage);
    $('#subjects').innerHTML='<button aria-pressed="true" data-do="book">'+(iconSet[p.id]||'')+topic.title+' ▾</button>'+
@@ -196,7 +185,8 @@ export function teaching(react,click,growth,openBook){
    if(blank){say('老師，這塊黑板留給你畫。我在旁邊看！',act&&'wave');return}
    say(c.text,act&&c.act);
    if(p.stage==='result'){
-     timer=setTimeout(()=>{
+     timer=setTimeout(function followUp(){
+       if(reader.playing){timer=setTimeout(followUp,500);return}
        const line=p.practice?(p.result.ok?'我數過了，和你算的一樣！':'我和你數到的不一樣。再試一次吧。'):
          p.result.ok?p.index>=2?'老師，謝謝你！一起去守則本看看吧。':p.index===1?pupils[growth.s.who][2]:'我記下來了！換一題，我再試一次。':
          family(p.id)==='chinese'?'老師，這樣讀起來對嗎？要改哪一步？':p.rule.kind==='compare'?'我把兩塊疊起來看，好像是另一塊比較大。':'兩邊不一樣耶。老師，要改哪一步？';
@@ -227,7 +217,7 @@ export function teaching(react,click,growth,openBook){
      for(let i=0;i<Math.abs(n-prev.count);i++)model.send(n>prev.count?'more':'less');
      key='give';
    }
-   if(key==='say'){stopVoice();input.open();return}
+   if(key==='say'){reader.stop();input.open();return}
    if(key.startsWith('topic-')&&Number(key.slice(6))===prev.chosen&&!blank)return;
    const p=model.send(key);
    const award=growth.record(p,model.snapshot(),p.stage==='result'&&prev.stage!=='result');
@@ -259,8 +249,8 @@ export function teaching(react,click,growth,openBook){
      else if(mode==='reset')model.send('reset');
      growth.record(model.read(),model.snapshot());doodles.clear();
    },
-   enter(){open=true;voiceChoice();draw();requestAnimationFrame(()=>graphics().resize())},
-   exit(){input.close();sketch(false);open=false;clearTimeout(timer);stopVoice();setTool(null);blank=false},
+   enter(){open=true;reader.update();draw();requestAnimationFrame(()=>graphics().resize())},
+   exit(){input.close();sketch(false);open=false;clearTimeout(timer);reader.stop();setTool(null);blank=false},
    back(){
     if(!tallyBox.hidden){sketch(false);draw();return true}
     if(tool&&!blank){setTool(null);return true}

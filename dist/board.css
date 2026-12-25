@@ -74,6 +74,9 @@ body[data-view=board].immersive #view{display:flex}
 #pupilSay:before{position:absolute;content:'';width:25px;height:25px;bottom:-12px;left:43%;background:#fffdf4;border-radius:0 0 6px;transform:rotate(45deg);box-shadow:3px 3px 0 #e4d8bc}
 #hear{border-radius:50%;padding:7px;background:#ffdf87;color:#824d1f}
 #hear svg{width:23px;height:23px}
+#hear.reading{background:#ffcd56}
+#hear.reading svg{display:none}
+#hear.reading::before{content:"";display:block;width:23px;height:23px;background:currentColor;clip-path:inset(5px round 3px)}
 #chalks{position:absolute;height:calc(var(--ledge) - 3px);bottom:0;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:clamp(3px,.56vw,10px);color:#573317}
 #chalks button{height:78%;min-width:calc(var(--ledge)*.77);border-radius:12px;padding:0 7px;gap:5px;font:600 16px/1 var(--tc)}
 #chalks button:enabled:hover{background:#fff9e05e}

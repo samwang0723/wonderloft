@@ -1,29 +1,99 @@
-// Quiet synthesized environmental sound only. No samples or network access.
+// Short outdoor sounds separated by quiet. No continuous ambience source.
+const outdoors={
+ day:  {level:.24,gap:19},
+ night:{level:.18,gap:24},
+ rain: {level:.23,gap:7}
+};
+
 export function ambience(){
- let ctx,master,air,tone,rumble;
- function setup(){
-  ctx=new AudioContext();master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);
-  let n=ctx.sampleRate*7,b=ctx.createBuffer(2,n,ctx.sampleRate);
-  for(let j=0;j<2;j++){let v=b.getChannelData(j);for(let i=0;i<n;i++)v[i]=Math.random()*2-1}
-  const source=ctx.createBufferSource();source.buffer=b;source.loop=true;
-  air=ctx.createBiquadFilter();air.type='lowpass';tone=ctx.createGain();source.connect(air).connect(tone).connect(master);
-  rumble=ctx.createBiquadFilter();rumble.type='bandpass';rumble.frequency.value=220;rumble.Q.value=.7;source.connect(rumble).connect(master);
-  const lfo=ctx.createOscillator();lfo.frequency.value=.17;let gain=ctx.createGain();gain.gain.value=60;lfo.connect(gain).connect(rumble.frequency);lfo.start();source.start()
+ let ctx,mix,enabled=false,speaking=false,scene,current,spot,timer,version=0;
+ const clips=new Map();
+ function level(){
+  if(!mix)return;
+  const quiet=!enabled||document.hidden;
+  mix.gain.setTargetAtTime(quiet?0:speaking?.12:1,ctx.currentTime,quiet?.002:speaking?.018:.15);
  }
+ // Resume during the user gesture, before fetching the selected clip.
+ function unlock(){
+  if(!ctx){
+   const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;
+   if(!Audio)return null;
+   try{
+    ctx=new Audio();
+    mix=ctx.createGain();mix.gain.value=0;mix.connect(ctx.destination);
+    level();
+   }catch{ctx=mix=null;return null}
+  }
+  if(ctx.state!=='running'&&!document.hidden)ctx.resume().catch(()=>{});
+  return ctx;
+ }
+ function load(name){
+  if(!clips.has(name)){
+   const clip=fetch('./audio/'+name+'.mp3').then(r=>{
+    if(!r.ok)throw Error('Missing ambience');
+    return r.arrayBuffer();
+   }).then(data=>ctx.decodeAudioData(data)).catch(()=>{
+    // A later change of scene can retry. Silence is safe even when offline.
+    clips.delete(name);return null;
+   });
+   clips.set(name,clip);
+  }
+  return clips.get(name);
+ }
+ async function play(name,id){
+  const buffer=await load(name);
+  if(id!==version||!buffer||document.hidden)return;
+  const {level,gap}=outdoors[name],t=ctx.currentTime;
+  const src=ctx.createBufferSource(),env=ctx.createGain();
+  const fade=Math.min(.12,buffer.duration/3);
+  src.buffer=buffer;
+  env.gain.setValueAtTime(0,t);
+  env.gain.linearRampToValueAtTime(level,t+fade);
+  env.gain.setValueAtTime(level,t+buffer.duration-fade);
+  env.gain.linearRampToValueAtTime(0,t+buffer.duration);
+  src.connect(env).connect(mix);
+  spot={src,env};
+  src.onended=()=>{
+   src.disconnect();env.disconnect();
+   if(id!==version)return;
+   spot=null;
+   timer=setTimeout(()=>play(name,id),gap*1000);
+  };
+  src.start();
+ }
+ function refresh(){
+  const next=enabled&&!document.hidden&&unlock()?scene:null;
+  level();
+  if(current===next)return;
+  version++;current=next;clearTimeout(timer);
+  if(spot){
+   const t=ctx.currentTime,{src,env}=spot;
+   const gain=env.gain,value=gain.value;
+   gain.cancelScheduledValues(t);
+   gain.setValueAtTime(value,t);
+   gain.linearRampToValueAtTime(0,t+.012);
+   src.stop(t+.013);spot=null;
+  }
+  if(next)play(next,version);
+ }
+ document.addEventListener('visibilitychange',refresh);
  function sync(s){
-  if(!s.sound&&!ctx)return;
-  if(!ctx)setup();
-  if(s.sound)ctx.resume();
-  const t=ctx.currentTime,r=s.weather==='Rain';
-  air.frequency.setTargetAtTime(r?6800:s.weather==='Snow'?430:1200,t,.18);
-  tone.gain.setTargetAtTime(r?.48:.15,t,.14);
-  master.gain.setTargetAtTime(s.sound?(r?.22:s.time==='Night'?.067:.103):0,t,.13)
+  enabled=s.sound;
+  scene=s.weather==='Rain'?'rain':s.weather==='Snow'?null:s.time==='Day'?'day':'night';
+  refresh();
+ }
+ function duck(active){
+  speaking=active;level();
  }
  function click(){
-  if(!ctx||master.gain.value<.001)return;
-  let s=ctx.createBufferSource(),l=ctx.createBuffer(1,1600,ctx.sampleRate),a=l.getChannelData(0);
-  for(let i=0;i<a.length;i++)a[i]=(Math.random()-.5)*Math.exp(-i/90);
-  s.buffer=l;s.connect(master);s.start();
+  if(!enabled||speaking||document.hidden||!unlock()||ctx.state!=='running')return;
+  // A single damped, downward tap with a smooth attack and release.
+  const t=ctx.currentTime,tap=ctx.createOscillator(),env=ctx.createGain();
+  tap.frequency.setValueAtTime(540,t);
+  tap.frequency.exponentialRampToValueAtTime(170,t+.024);
+  env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(.032,t+.002);
+  env.gain.exponentialRampToValueAtTime(.0001,t+.032);
+  tap.connect(env).connect(mix);tap.start(t);tap.stop(t+.034);
  }
- return {sync,click}
+ return {sync,click,unlock,duck};
 }
