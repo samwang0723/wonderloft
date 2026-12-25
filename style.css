@@ -130,6 +130,13 @@ body.live[data-view=boy] .tools,body.live[data-view=boy] #actions,body.live[data
 #view button{height:calc(var(--disc) - 9px);padding:0 14px 0 10px;font-size:.96rem;gap:6px}
 #view button[aria-pressed=true]{background:#ffdb72;color:#653a0d}
 #view svg{width:26px;height:26px}
+/* Composite the touch toolbar as one layer above the moving WebGL canvas.
+   Keep native button chrome and unused hover bubbles out of that layer. */
+@media(hover:none) and (pointer:coarse){
+ .tools{transform:translateZ(0)}
+ .tools button{-webkit-appearance:none;appearance:none}
+ .tools [data-tip]::after{content:none}
+}
 #actions{position:absolute;bottom:var(--footer);left:50%;transform:translateX(-50%);padding:6px 9px;gap:4px;border-radius:32px;--paper:#fffefa}
 #actions button{width:73px;height:64px;border-radius:23px;display:flex;flex-direction:column;gap:2px;font:550 15px/1.1 Fredoka;padding:0}
 #actions svg{width:33px;height:33px;transition:transform .25s}
