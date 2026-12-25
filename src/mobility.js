@@ -102,8 +102,10 @@ export function moveBody(b,action,t,clock,q){
  pelvis.position.set(side,height+bodyLift,forward);
  pelvis.rotation.x=pelvisAngle;
  chest.rotation.set(lean-pelvisAngle+.009*breath,rotation,roll);
- neck.rotation.set(.12*headPitch,0,0);
- head.rotation.set(headPitch*.88-.014*breath,turn+.044*drift+(action==='read'?.061*sin(t*2.62):0),tilt+.017*sin(clock*1.57));
+ // Share deep nods with the lower neck without changing the gaze angle.
+ const neckPitch=headPitch*(.12+.24*blend(abs(headPitch),.19,.54));
+ neck.rotation.set(neckPitch,0,0);
+ head.rotation.set(headPitch-neckPitch-.014*breath,turn+.044*drift+(action==='read'?.061*sin(t*2.62):0),tilt+.017*sin(clock*1.57));
  const phase=clock%3.85;
  eyelid.value=max(blend(phase,2.46,2.54)*(1-blend(phase,2.565,2.67)),blend(lie,.77,.96));
  model.morphTargetInfluences[0]=action==='slide'?fold*.89:action==='toss'?.12+.51*look:action==='read'?.12+.18*hold*breath:.19;

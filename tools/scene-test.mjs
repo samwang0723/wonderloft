@@ -118,6 +118,44 @@ for(let i=0;i<weights.length;i+=4){
  assert(weights[i]>=0&&weights[i+1]>=0&&Math.abs(weights[i]+weights[i+1]-1)<.000001)
 }
 const v=new T.Vector3(),b=new T.Vector3();
+
+// Check the real underside of the chin, below the smile morph, and the
+// flexible skin on both sides of the neck. Weight sums alone miss a jaw
+// left behind by the head and a nape collapsing during a deep nod.
+const bind=geo.attributes.position,chin=[],neckPatch=[],tri=new T.Triangle();
+const inPatch=new Uint8Array(bind.count);
+for(let i=0;i<bind.count;i++){
+ const {x,y,z}=v.fromBufferAttribute(bind,i);
+ if(y>.963&&y<.975&&z>.060)chin.push(i);
+ if(Math.abs(x)<.036&&y>.947&&y<.998&&(z>.005||z<-.050))inPatch[i]=1;
+}
+for(let i=0;i<geo.index.count;i+=3){
+ const a=geo.index.getX(i),b=geo.index.getX(i+1),c=geo.index.getX(i+2);
+ if(!inPatch[a]||!inPatch[b]||!inPatch[c])continue;
+ const area=tri.setFromAttributeAndIndices(bind,a,b,c).getArea();
+ if(area>1e-8)neckPatch.push({a,b,c,area});
+}
+assert(chin.length>100&&neckPatch.length>1000);
+function checkJaw(action){
+ scene.updateMatrixWorld(true);
+ const {head}=helper,posed=skin().geometry.attributes.position;
+ const skull=new T.Matrix4().multiplyMatrices(model.bindMatrixInverse,head.matrixWorld)
+   .multiply(model.skeleton.boneInverses[head.userData.index]).multiply(model.bindMatrix);
+ for(const i of chin){
+   v.fromBufferAttribute(bind,i).applyMatrix4(skull);
+   assert(v.distanceTo(model.getVertexPosition(i,b))<.0001,action+' chin separated from skull');
+   assert(v.distanceTo(b.fromBufferAttribute(posed,i))<.0001,action+' software chin mismatch');
+ }
+ for(const {a,b,c,area} of neckPatch){
+   const ratio=tri.setFromAttributeAndIndices(posed,a,b,c).getArea()/area;
+   assert(ratio>.25&&ratio<2,action+' neck area ratio '+ratio);
+ }
+}
+helper.pose('idle',0,0,true);checkJaw('Stand');
+helper.move('toss',1,0,{reach:1,hold:1,look:1});checkJaw('Toss');
+helper.move('read',.44,0,{fold:1,hold:1});checkJaw('Read');
+console.log('Pass: chin follows the skull and neck triangles stay within range in Stand, Toss and Read.');
+
 const testPose=(action,t,lift)=>{
  helper.pose(action,t,1100);
  scene.updateMatrixWorld(true);

@@ -9,6 +9,22 @@ const smooth=(lo,hi,x)=>T.MathUtils.smoothstep(x,lo,hi);
 const {sin,cos,abs,exp}=Math;
 export const durations={wave:2.55,jump:1.6,think:3.25,run:3.82,smile:2.8,sad:2.86};
 
+// Ease the scan's sharp corner where the underside of the chin meets the
+// throat. Displace across the crease at fixed y+z, leaving the chin tip alone.
+function softenThroat(p,n,j,x,y,z){
+ const u=y+z-.985,rx=.036,ru=.024;
+ const w=1-(x/rx)**2-(u/ru)**2;
+ if(w<=0)return;
+ const d=.0034*w*w;
+ p[j+1]-=d*w;p[j+2]+=d*w;
+ // Inverse transpose of the shear preserves the smoothed scan normals.
+ const k=6*d*(n[j+2]-n[j+1]);
+ n[j]+=k*x/(rx*rx);
+ n[j+1]+=k*u/(ru*ru);n[j+2]+=k*u/(ru*ru);
+ const len=Math.hypot(n[j],n[j+1],n[j+2]);
+ n[j]/=len;n[j+1]/=len;n[j+2]/=len;
+}
+
 // The scan's axes are the bind axes, in metres. All pivots are expressed in that space.
 export function actor(source,anchor){
  const geometry=source.geometry,mat=source.material;
@@ -50,9 +66,21 @@ export function actor(source,anchor){
      smile[j+1]=.0048*rise+.0021*cheek;smile[j+2]=-.00095*rise+.0011*cheek;
    }
    if(hands.weight(i,x,y,z,assign))continue;
-   if(y>=.968)assign(i,neck,head,smooth(.968,.992,y));
-   else if(y>=.913)assign(i,chest,neck,smooth(.913,.968,y));
-   else if(y>=.56)assign(i,pelvis,chest,smooth(.56,.79,y));
+   if(y>.935&&y<.990&&z>0)softenThroat(p,geometry.attributes.normal.array,j,x,y,z);
+   if(y>=.913){
+     // The collar sits higher at the back. Spread compression over the
+     // nape while keeping the collar on the chest/neck pair.
+     const join=.962-.012*smooth(-.030,.015,z);
+     if(y<join)assign(i,chest,neck,smooth(.913,join,y));
+     else{
+       const nape=1-smooth(-.060,-.010,z);
+       const skull=smooth(.968-.006*nape,.992+.016*nape,y);
+       // The chin and throat share a height on the scan. Curve the weight
+       // boundary towards the ears so the entire jaw follows the skull.
+       const jaw=smooth(.003,.060,z+9*x*x)*smooth(join,.965,y);
+       assign(i,neck,head,skull+(1-skull)*jaw);
+     }
+   }else if(y>=.56)assign(i,pelvis,chest,smooth(.56,.79,y));
    else{
      const {thigh,shin,foot}=legs[x<0?-1:1];
      if(y>.37)assign(i,pelvis,thigh,(1-smooth(.407,.548,y))*smooth(0,.052,abs(x)));
